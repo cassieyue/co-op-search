@@ -53,6 +53,11 @@ export interface Job {
   postedDate: string;
   nuworksUrl: string;
   scrapedAt: string;
+  // Fields from the Symplicity REST API (absent in older cached entries)
+  location?: string;
+  payRange?: string;
+  isQualified?: boolean;
+  workType?: string;
 }
 
 export interface JobsCache {

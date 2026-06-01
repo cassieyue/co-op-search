@@ -1,4 +1,4 @@
-// AES-256-GCM encryption for NUworks session cookies.
+// AES-256-GCM encryption for NUworks API credentials.
 // Key is derived from machine hostname + username so the file is
 // only decryptable on the machine that created it — no password needed.
 
@@ -9,7 +9,13 @@ import fs from 'fs';
 const ALGORITHM = 'aes-256-gcm';
 // Fixed salt scoped to this project; not a secret — just prevents key reuse across apps.
 const SALT = Buffer.from('co-op-search-nuworks-v1');
-const SESSION_PATH = `${os.homedir()}/.nuworks-session`;
+const CREDENTIALS_PATH = `${os.homedir()}/.nuworks-session`;
+
+export interface Credentials {
+  authorization: string; // "Basic <token>"
+  cookies: string;       // raw cookie string from the browser
+  importedAt: string;    // ISO 8601
+}
 
 function deriveKey(): Buffer {
   const passphrase = `${os.hostname()}:${os.userInfo().username}`;
@@ -43,24 +49,24 @@ function decrypt(payload: EncryptedPayload): string {
   return decipher.update(payload.data, 'hex', 'utf-8') + decipher.final('utf-8');
 }
 
-export function saveSession(cookies: unknown[]): void {
-  const payload = encrypt(JSON.stringify(cookies));
-  fs.writeFileSync(SESSION_PATH, JSON.stringify(payload), 'utf-8');
+export function saveCredentials(credentials: Credentials): void {
+  const payload = encrypt(JSON.stringify(credentials));
+  fs.writeFileSync(CREDENTIALS_PATH, JSON.stringify(payload), 'utf-8');
 }
 
-export function loadSession(): unknown[] | null {
+export function loadCredentials(): Credentials | null {
   try {
-    const raw = fs.readFileSync(SESSION_PATH, 'utf-8');
+    const raw = fs.readFileSync(CREDENTIALS_PATH, 'utf-8');
     const payload = JSON.parse(raw) as EncryptedPayload;
-    return JSON.parse(decrypt(payload)) as unknown[];
+    return JSON.parse(decrypt(payload)) as Credentials;
   } catch {
     return null;
   }
 }
 
-export function clearSession(): void {
+export function clearCredentials(): void {
   try {
-    fs.unlinkSync(SESSION_PATH);
+    fs.unlinkSync(CREDENTIALS_PATH);
   } catch {
     // File may not exist; that's fine
   }

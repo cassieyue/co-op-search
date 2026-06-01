@@ -6,8 +6,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 
-import { checkSession, loginNuworks } from './tools/session.js';
-import { scrapeNuworksJobs } from './tools/scraper.js';
+import { checkSession, importCredentials } from './tools/session.js';
+import { searchJobs } from './tools/scraper.js';
 import { getProfile, saveProfile } from './tools/profile.js';
 import { getJobs } from './tools/jobs.js';
 import { saveDocument } from './tools/documents.js';
@@ -22,24 +22,40 @@ const server = new McpServer({
 
 // --- Session tools ---
 
-server.tool('check_session', 'Check whether a valid NUworks session exists', {}, async () => {
-  const result = await checkSession();
-  return { content: [{ type: 'text', text: JSON.stringify(result) }] };
-});
-
-server.tool('login_nuworks', 'Open a browser window for the user to log in to NUworks manually', {}, async () => {
-  const result = await loginNuworks();
-  return { content: [{ type: 'text', text: JSON.stringify(result) }] };
-});
-
-// --- Scraper ---
+server.tool(
+  'check_session',
+  'Check whether valid NUworks credentials are saved and how fresh they are',
+  {},
+  async () => {
+    const result = checkSession();
+    return { content: [{ type: 'text', text: JSON.stringify(result) }] };
+  }
+);
 
 server.tool(
-  'scrape_nuworks_jobs',
-  'Scrape NUworks for new co-op job listings using saved session cookies',
-  { since: z.string().optional().describe('ISO 8601 date — only return jobs posted after this date') },
-  async ({ since }) => {
-    const result = await scrapeNuworksJobs(since);
+  'import_credentials',
+  'Parse a cURL string copied from browser DevTools and save the credentials encrypted. The user gets the cURL from: DevTools → Network → find /api/v2/jobs request → right-click → Copy as cURL.',
+  { curlString: z.string().describe('Full cURL command copied from browser DevTools') },
+  async ({ curlString }) => {
+    const result = importCredentials(curlString);
+    return { content: [{ type: 'text', text: JSON.stringify(result) }] };
+  }
+);
+
+// --- Job search (API-based) ---
+
+server.tool(
+  'search_jobs',
+  'Fetch co-op job listings from the NUworks API and update the local cache',
+  {
+    perPage: z.number().optional().describe('Number of results to fetch (max 1736)'),
+    page: z.number().optional().describe('Page number'),
+    sort: z.string().optional().describe('Sort order — !postdate for newest first'),
+    jobType: z.string().optional().describe('Job type code — 5 for co-op'),
+    majorCode: z.string().optional().describe('Major filter code — e.g. 0140 for D\'Amore-McKim'),
+  },
+  async (params) => {
+    const result = await searchJobs(params);
     return { content: [{ type: 'text', text: JSON.stringify(result) }] };
   }
 );
@@ -48,7 +64,7 @@ server.tool(
 
 server.tool(
   'get_jobs',
-  'Return cached job listings from disk without triggering a scrape',
+  'Return cached job listings from disk without triggering an API call',
   { since: z.string().optional().describe('ISO 8601 date filter') },
   async ({ since }) => {
     const result = getJobs(since);
@@ -58,10 +74,15 @@ server.tool(
 
 // --- Profile ---
 
-server.tool('get_profile', 'Read the student profile from disk', {}, async () => {
-  const result = getProfile();
-  return { content: [{ type: 'text', text: JSON.stringify(result) }] };
-});
+server.tool(
+  'get_profile',
+  'Read the student profile from disk',
+  {},
+  async () => {
+    const result = getProfile();
+    return { content: [{ type: 'text', text: JSON.stringify(result) }] };
+  }
+);
 
 server.tool(
   'save_profile',
@@ -119,10 +140,15 @@ server.tool(
 
 // --- Application tracker ---
 
-server.tool('get_applications', 'Return all tracked applications', {}, async () => {
-  const result = getApplications();
-  return { content: [{ type: 'text', text: JSON.stringify(result) }] };
-});
+server.tool(
+  'get_applications',
+  'Return all tracked applications',
+  {},
+  async () => {
+    const result = getApplications();
+    return { content: [{ type: 'text', text: JSON.stringify(result) }] };
+  }
+);
 
 server.tool(
   'save_application',
@@ -148,7 +174,7 @@ server.tool(
 
 server.tool(
   'submit_to_nuworks',
-  'Submit an application to NUworks via Playwright automation (Phase 1b — returns fallback URL)',
+  'Submit an application to NUworks via Playwright automation (Phase 1b — returns fallback URL for now)',
   {
     jobId: z.string(),
     resumePath: z.string(),

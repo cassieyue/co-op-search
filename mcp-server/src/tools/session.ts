@@ -1,72 +1,56 @@
-// MCP tools: check_session and login_nuworks.
-// Handles Playwright-based manual login and encrypted cookie persistence.
+// MCP tools: check_session and import_credentials.
+// Credentials (auth token + cookies) come from a cURL copied out of browser DevTools.
+// No browser automation needed — the user logs in manually and pastes the cURL once per session.
 
-import { chromium } from 'playwright';
-import { loadSession, saveSession } from '../lib/crypto.js';
-import { appendJsonArray } from '../lib/storage.js';
-import selectorConfig from '../../selectors.json' with { type: 'json' };
+import { loadCredentials, saveCredentials } from '../lib/crypto.js';
 
-const LOGIN_TIMEOUT_MS = 3 * 60 * 1000; // 3 minutes for the user to complete 2FA
+const SESSION_MAX_AGE_MS = 30 * 60 * 1000; // warn after 30 min; sessions expire ~30-60 min of inactivity
 
-// Checks whether a saved session exists and appears valid.
-// Does not make a network request — validity is inferred from cookie expiry fields.
-export async function checkSession(): Promise<{ valid: boolean; expiresAt?: string }> {
-  const cookies = loadSession();
-  if (!cookies || cookies.length === 0) return { valid: false };
+// Checks whether saved credentials exist and are likely still fresh.
+export function checkSession(): { valid: boolean; importedAt?: string; ageMinutes?: number; warning?: string } {
+  const credentials = loadCredentials();
+  if (!credentials) return { valid: false };
 
-  // Find the earliest-expiring session cookie as a proxy for session validity.
-  const expiries = (cookies as Array<{ expires?: number }>)
-    .map((c) => c.expires)
-    .filter((e): e is number => typeof e === 'number' && e > 0);
+  const ageMs = Date.now() - new Date(credentials.importedAt).getTime();
+  const ageMinutes = Math.floor(ageMs / 60_000);
 
-  if (expiries.length === 0) return { valid: true }; // session-scoped cookies; assume valid
+  if (ageMs > SESSION_MAX_AGE_MS) {
+    return {
+      valid: false,
+      importedAt: credentials.importedAt,
+      ageMinutes,
+      warning: `Credentials are ${ageMinutes} minutes old — NUworks sessions expire after ~30–60 min of inactivity. Paste a fresh cURL to continue.`,
+    };
+  }
 
-  const earliestExpiry = Math.min(...expiries);
-  const expiresAt = new Date(earliestExpiry * 1000).toISOString();
-  const valid = earliestExpiry * 1000 > Date.now();
-
-  return { valid, expiresAt };
+  return { valid: true, importedAt: credentials.importedAt, ageMinutes };
 }
 
-// Opens a visible Playwright browser so the user can log in to NUworks manually.
-// Waits up to 3 minutes for the successful redirect URL, then saves cookies.
-export async function loginNuworks(): Promise<{ success: boolean; error?: string }> {
-  const browser = await chromium.launch({ headless: false });
-  const context = await browser.newContext();
-  const page = await context.newPage();
-
-  try {
-    await page.goto('https://northeastern-csm.symplicity.com/students/');
-
-    // Poll until the URL matches the post-login dashboard URL or timeout is hit.
-    const deadline = Date.now() + LOGIN_TIMEOUT_MS;
-    let loggedIn = false;
-
-    while (Date.now() < deadline) {
-      const url = page.url();
-      if (url.startsWith(selectorConfig.loginSuccessUrl)) {
-        loggedIn = true;
-        break;
-      }
-      await page.waitForTimeout(1000);
-    }
-
-    if (!loggedIn) {
-      return { success: false, error: 'Login timed out after 3 minutes' };
-    }
-
-    const cookies = await context.cookies();
-    saveSession(cookies);
-
-    appendJsonArray('scrape-log.json', {
-      event: 'login_success',
-      timestamp: new Date().toISOString(),
-    });
-
-    return { success: true };
-  } catch (err) {
-    return { success: false, error: String(err) };
-  } finally {
-    await browser.close();
+// Parses a cURL string copied from browser DevTools and saves the credentials encrypted.
+// The user gets the cURL by: DevTools → Network → find /api/v2/jobs request → right-click → Copy as cURL.
+export function importCredentials(curlString: string): { success: boolean; error?: string } {
+  const authorization = parseAuthorization(curlString);
+  if (!authorization) {
+    return { success: false, error: 'Could not find "authorization: Basic ..." header in the cURL. Make sure you copied the right request.' };
   }
+
+  const cookies = parseCookies(curlString);
+  if (!cookies) {
+    return { success: false, error: 'Could not find cookies (-b "...") in the cURL. Make sure you copied the full cURL including the -b flag.' };
+  }
+
+  saveCredentials({ authorization, cookies, importedAt: new Date().toISOString() });
+  return { success: true };
+}
+
+function parseAuthorization(curlString: string): string | null {
+  // Matches: -H 'authorization: Basic abc123' or -H "authorization: Basic abc123"
+  const match = curlString.match(/-H\s+['"]authorization:\s*(Basic\s+[A-Za-z0-9+/=]+)['"]/i);
+  return match ? match[1] : null;
+}
+
+function parseCookies(curlString: string): string | null {
+  // Matches: -b 'cookie string' or -b "cookie string"
+  const match = curlString.match(/-b\s+['"]([^'"]+)['"]/);
+  return match ? match[1] : null;
 }

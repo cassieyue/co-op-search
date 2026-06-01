@@ -1,142 +1,146 @@
-// MCP tool: scrape_nuworks_jobs.
-// Uses Playwright with saved session cookies to extract job listings from NUworks.
-// All DOM selectors are read from selectors.json so they can be fixed without a code change.
+// MCP tool: search_jobs.
+// Calls the NUworks Symplicity REST API directly — no browser automation needed.
+// API discovered via DevTools: GET /api/v2/jobs with Basic auth + session cookies.
 
-import { chromium } from 'playwright';
-import { loadSession } from '../lib/crypto.js';
+import { loadCredentials } from '../lib/crypto.js';
 import { readJson, writeJson, appendJsonArray } from '../lib/storage.js';
-import selectorConfig from '../../selectors.json' with { type: 'json' };
 import type { Job, JobsCache } from '../types/index.js';
-import crypto from 'crypto';
 
-interface ScrapeResult {
+const API_BASE = 'https://northeastern-csm.symplicity.com/api/v2/jobs';
+
+export interface SearchJobsParams {
+  perPage?: number;
+  page?: number;
+  sort?: string;
+  jobType?: string;       // '5' = co-op
+  majorCode?: string;     // e.g. '0140' = D'Amore-McKim
+}
+
+export interface SearchJobsResult {
   jobs: Job[];
   newCount: number;
+  total: number;
   lastScrapedAt: string;
   error?: string;
 }
 
-export async function scrapeNuworksJobs(since?: string): Promise<ScrapeResult> {
-  const cookies = loadSession();
-  if (!cookies) {
-    return { jobs: [], newCount: 0, lastScrapedAt: '', error: 'no_session' };
+export async function searchJobs(params: SearchJobsParams = {}): Promise<SearchJobsResult> {
+  const credentials = loadCredentials();
+  if (!credentials) {
+    return { jobs: [], newCount: 0, total: 0, lastScrapedAt: '', error: 'no_credentials' };
   }
 
-  const cache = readJson<JobsCache>('jobs-cache.json', { lastScrapedAt: '', jobs: [] });
-  const sinceDate = since ?? cache.lastScrapedAt;
+  const url = new URL(API_BASE);
+  url.searchParams.set('perPage', String(params.perPage ?? 500));
+  url.searchParams.set('page', String(params.page ?? 1));
+  url.searchParams.set('sort', params.sort ?? '!postdate');
+  url.searchParams.set('job_type', params.jobType ?? '5');
+  url.searchParams.set('json_mode', 'read_only');
+  url.searchParams.set('enable_translation', 'false');
+  if (params.majorCode) url.searchParams.set('targeted_academic_majors', params.majorCode);
 
-  const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext();
-  await context.addCookies(cookies as Parameters<typeof context.addCookies>[0]);
-  const page = await context.newPage();
-
+  let raw: unknown;
   try {
-    await page.goto(selectorConfig.loginSuccessUrl);
-
-    // Detect session expiry — login page redirect means cookies are stale.
-    if (!page.url().includes('northeastern-csm.symplicity.com/students')) {
-      appendJsonArray('scrape-log.json', {
-        event: 'scrape_error',
-        error: 'session_expired',
-        timestamp: new Date().toISOString(),
-      });
-      return { jobs: [], newCount: 0, lastScrapedAt: cache.lastScrapedAt, error: 'session_expired' };
-    }
-
-    // Verify the job list container is present before attempting extraction.
-    const container = page.locator(selectorConfig.jobListContainer);
-    const containerCount = await container.count();
-    if (containerCount === 0) {
-      const htmlSnippet = await page.content().then((h) => h.slice(0, 500));
-      appendJsonArray('error-log.json', {
-        tool: 'scrape_nuworks_jobs',
-        error: 'selector_failed',
-        selector: 'jobListContainer',
-        htmlSnippet,
-        timestamp: new Date().toISOString(),
-      });
-      return {
-        jobs: [],
-        newCount: 0,
-        lastScrapedAt: cache.lastScrapedAt,
-        error: 'selector_failed',
-      };
-    }
-
-    const jobElements = page.locator(selectorConfig.jobItem);
-    const count = await jobElements.count();
-    const jobs: Job[] = [];
-    const scrapedAt = new Date().toISOString();
-
-    for (let i = 0; i < count; i++) {
-      const el = jobElements.nth(i);
-
-      try {
-        const title = (await el.locator(selectorConfig.jobTitle).textContent())?.trim() ?? '';
-        const company = (await el.locator(selectorConfig.jobCompany).textContent())?.trim() ?? '';
-        const deadline = (await el.locator(selectorConfig.jobDeadline).textContent())?.trim();
-        const postedDate = (await el.locator(selectorConfig.jobPostedDate).textContent())?.trim() ?? scrapedAt;
-        const description = (await el.locator(selectorConfig.jobDescription).textContent())?.trim() ?? '';
-        const requirementsText = (await el.locator(selectorConfig.jobRequirements).textContent())?.trim() ?? '';
-        const nuworksUrl = (await el.locator(selectorConfig.jobDetailUrl).getAttribute('href')) ?? '';
-
-        // Use a hash of title+company+postedDate as a stable ID since NUworks may not expose IDs in the list.
-        const id = crypto
-          .createHash('sha256')
-          .update(`${title}:${company}:${postedDate}`)
-          .digest('hex')
-          .slice(0, 16);
-
-        // Skip jobs posted before the since cutoff.
-        if (sinceDate && postedDate < sinceDate) continue;
-
-        jobs.push({
-          id,
-          title,
-          company,
-          description,
-          requirements: requirementsText ? [requirementsText] : [],
-          deadline,
-          postedDate,
-          nuworksUrl,
-          scrapedAt,
-        });
-      } catch {
-        // Log individual job parse failures but continue scraping remaining jobs.
-        appendJsonArray('error-log.json', {
-          tool: 'scrape_nuworks_jobs',
-          error: 'job_parse_failed',
-          index: i,
-          timestamp: scrapedAt,
-        });
-      }
-    }
-
-    // Merge new jobs into the cache; existing jobs are preserved.
-    const existingIds = new Set(cache.jobs.map((j) => j.id));
-    const newJobs = jobs.filter((j) => !existingIds.has(j.id));
-    const updatedCache: JobsCache = {
-      lastScrapedAt: scrapedAt,
-      jobs: [...cache.jobs, ...newJobs],
-    };
-    writeJson('jobs-cache.json', updatedCache);
-
-    appendJsonArray('scrape-log.json', {
-      event: 'scrape_success',
-      totalFound: jobs.length,
-      newCount: newJobs.length,
-      timestamp: scrapedAt,
+    const response = await fetch(url.toString(), {
+      headers: {
+        'accept': 'application/json, text/plain, */*',
+        'authorization': credentials.authorization,
+        'cookie': credentials.cookies,
+        'referer': 'https://northeastern-csm.symplicity.com/students/app/jobs/search',
+        'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36',
+        'x-requested-system-user': 'students',
+      },
     });
 
-    return { jobs: updatedCache.jobs, newCount: newJobs.length, lastScrapedAt: scrapedAt };
+    if (response.status === 401 || response.status === 403) {
+      return { jobs: [], newCount: 0, total: 0, lastScrapedAt: '', error: 'credentials_expired' };
+    }
+
+    if (!response.ok) {
+      return { jobs: [], newCount: 0, total: 0, lastScrapedAt: '', error: `api_error_${response.status}` };
+    }
+
+    raw = await response.json();
   } catch (err) {
-    appendJsonArray('error-log.json', {
-      tool: 'scrape_nuworks_jobs',
-      error: String(err),
-      timestamp: new Date().toISOString(),
-    });
-    return { jobs: cache.jobs, newCount: 0, lastScrapedAt: cache.lastScrapedAt, error: String(err) };
-  } finally {
-    await browser.close();
+    appendJsonArray('error-log.json', { tool: 'search_jobs', error: String(err), timestamp: new Date().toISOString() });
+    return { jobs: [], newCount: 0, total: 0, lastScrapedAt: '', error: String(err) };
   }
+
+  const scrapedAt = new Date().toISOString();
+  // The Symplicity API wraps results in a 'results' key. Field names confirmed via DevTools inspection.
+  const apiJobs = extractResults(raw);
+  const jobs = apiJobs.map((j) => mapApiJob(j, scrapedAt));
+  const total = extractTotal(raw) ?? jobs.length;
+
+  // Merge new jobs into cache; existing jobs (matched by ID) are preserved.
+  const cache = readJson<JobsCache>('jobs-cache.json', { lastScrapedAt: '', jobs: [] });
+  const existingIds = new Set(cache.jobs.map((j) => j.id));
+  const newJobs = jobs.filter((j) => !existingIds.has(j.id));
+  const updatedCache: JobsCache = {
+    lastScrapedAt: scrapedAt,
+    jobs: [...cache.jobs, ...newJobs],
+  };
+  writeJson('jobs-cache.json', updatedCache);
+
+  appendJsonArray('scrape-log.json', {
+    event: 'search_success',
+    total,
+    newCount: newJobs.length,
+    timestamp: scrapedAt,
+  });
+
+  return { jobs: updatedCache.jobs, newCount: newJobs.length, total, lastScrapedAt: scrapedAt };
+}
+
+// Extracts the results array from the API response envelope.
+// Symplicity returns { results: [...], recordsTotal: N } based on DevTools observation.
+function extractResults(raw: unknown): Record<string, unknown>[] {
+  if (Array.isArray(raw)) return raw as Record<string, unknown>[];
+  if (raw && typeof raw === 'object') {
+    const obj = raw as Record<string, unknown>;
+    if (Array.isArray(obj['results'])) return obj['results'] as Record<string, unknown>[];
+    if (Array.isArray(obj['items'])) return obj['items'] as Record<string, unknown>[];
+  }
+  return [];
+}
+
+function extractTotal(raw: unknown): number | null {
+  if (raw && typeof raw === 'object') {
+    const obj = raw as Record<string, unknown>;
+    if (typeof obj['recordsTotal'] === 'number') return obj['recordsTotal'];
+    if (typeof obj['total'] === 'number') return obj['total'];
+  }
+  return null;
+}
+
+// Maps a raw Symplicity API job object to our Job type.
+// Field names verified via DevTools — update here if the API response shape changes.
+function mapApiJob(j: Record<string, unknown>, scrapedAt: string): Job {
+  const employer = (j['employer'] ?? {}) as Record<string, unknown>;
+  const id = String(j['id'] ?? j['job_id'] ?? '');
+  const title = String(j['position'] ?? j['title'] ?? '');
+  const company = String(employer['name'] ?? j['employer_name'] ?? '');
+  const description = String(j['description'] ?? j['job_description'] ?? '');
+  const deadline = j['end_date'] ? String(j['end_date']) : undefined;
+  const postedDate = String(j['postdate'] ?? j['post_date'] ?? scrapedAt);
+  const location = String(j['location'] ?? '');
+  const payRange = j['salary'] ? String(j['salary']) : undefined;
+  const isQualified = Boolean(j['qualified']);
+  const workType = String(j['work_type'] ?? j['remote_type'] ?? '');
+
+  return {
+    id,
+    title,
+    company,
+    description,
+    requirements: [],  // requirements are embedded in description; Claude extracts them at match time
+    deadline,
+    postedDate,
+    nuworksUrl: `https://northeastern-csm.symplicity.com/students/app/jobs/detail/${id}`,
+    scrapedAt,
+    location,
+    payRange,
+    isQualified,
+    workType,
+  };
 }

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "co-op-search": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["/Users/cassiayue/Documents/projects/co-op-search/mcp-server/dist/index.js"]
+    }
+  }
+}
