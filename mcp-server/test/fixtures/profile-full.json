@@ -1,0 +1,61 @@
+{
+  "name": "Test Student",
+  "email": "student@northeastern.edu",
+  "major": "Computer Science",
+  "graduationYear": 2026,
+  "coopCycle": "fall",
+  "gpa": 3.8,
+  "skills": ["Python", "TypeScript", "SQL", "React", "Node.js", "Docker", "Git", "pandas"],
+  "experiences": [
+    {
+      "id": "e1",
+      "title": "Software Engineer Co-op",
+      "company": "Acme Corp",
+      "startDate": "2025-01",
+      "endDate": "2025-06",
+      "bullets": [
+        "Built a data pipeline processing 1M events/day using Python and Kafka",
+        "Reduced API latency by 30% through query optimization"
+      ]
+    },
+    {
+      "id": "e2",
+      "title": "Teaching Assistant",
+      "company": "Northeastern University",
+      "startDate": "2024-09",
+      "endDate": "2024-12",
+      "bullets": [
+        "Held weekly office hours for 40 students in CS fundamentals course",
+        "Graded assignments and provided written feedback"
+      ]
+    },
+    {
+      "id": "e3",
+      "title": "Digital Solutions Co-op",
+      "company": "Keolis",
+      "startDate": "2026-01",
+      "endDate": "2026-05",
+      "bullets": [
+        "Built AI-assisted parts catalog prototype using Claude API",
+        "Automated PDF processing pipeline reducing manual entry by 80%"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "p1",
+      "name": "Co-op Search Tool",
+      "description": "MCP-based tool to automate NUworks job matching and application workflows",
+      "techStack": ["TypeScript", "Playwright", "Claude MCP"],
+      "bullets": ["Scrapes and ranks co-op listings", "Generates tailored resumes and cover letters"]
+    }
+  ],
+  "coursework": [
+    { "id": "c1", "name": "Algorithms and Data Structures", "description": "Graphs, trees, dynamic programming" },
+    { "id": "c2", "name": "Database Design", "description": "SQL, normalization, indexing" },
+    { "id": "c3", "name": "Machine Learning", "description": "Supervised and unsupervised learning, scikit-learn" }
+  ],
+  "interests": ["backend systems", "data engineering", "developer tools"],
+  "linkedinUrl": "https://linkedin.com/in/teststudent",
+  "updatedAt": "2026-05-01T00:00:00.000Z"
+}

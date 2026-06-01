@@ -26,3 +26,10 @@ npm-debug.log*
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Runtime data (user-specific; never commit)
+data/
+
+# NUworks session file (encrypted cookies; lives in home dir but just in case)
+.nuworks-session
+*.session

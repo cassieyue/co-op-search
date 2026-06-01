@@ -1,0 +1,38 @@
+{
+  "lastScrapedAt": "2026-05-31T00:00:00.000Z",
+  "jobs": [
+    {
+      "id": "job001",
+      "title": "Software Engineer Co-op",
+      "company": "HubSpot",
+      "description": "Join our platform engineering team to build scalable backend services. You'll work with Python, TypeScript, and distributed systems.",
+      "requirements": ["Python", "TypeScript", "REST APIs", "SQL", "Git"],
+      "deadline": "2026-06-15",
+      "postedDate": "2026-05-28",
+      "nuworksUrl": "https://northeastern-csm.symplicity.com/students/?mode=form&i=jobs&id=job001",
+      "scrapedAt": "2026-05-31T00:00:00.000Z"
+    },
+    {
+      "id": "job002",
+      "title": "Data Engineering Co-op",
+      "company": "Wayfair",
+      "description": "Build data pipelines and analytics infrastructure. Experience with Python and SQL required.",
+      "requirements": ["Python", "SQL", "Spark", "Airflow", "data pipelines"],
+      "deadline": "2026-06-20",
+      "postedDate": "2026-05-27",
+      "nuworksUrl": "https://northeastern-csm.symplicity.com/students/?mode=form&i=jobs&id=job002",
+      "scrapedAt": "2026-05-31T00:00:00.000Z"
+    },
+    {
+      "id": "job003",
+      "title": "Frontend Developer Co-op",
+      "company": "Chewy",
+      "description": "Work on consumer-facing React applications with a focus on performance and accessibility.",
+      "requirements": ["React", "TypeScript", "CSS", "Jest", "Figma"],
+      "deadline": "2026-06-10",
+      "postedDate": "2026-05-29",
+      "nuworksUrl": "https://northeastern-csm.symplicity.com/students/?mode=form&i=jobs&id=job003",
+      "scrapedAt": "2026-05-31T00:00:00.000Z"
+    }
+  ]
+}

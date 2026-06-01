@@ -1,0 +1,16 @@
+{
+  "name": "Test Student",
+  "email": "student@northeastern.edu",
+  "major": "Computer Science",
+  "graduationYear": 2027,
+  "coopCycle": "fall",
+  "gpa": 3.5,
+  "skills": ["Python", "Java"],
+  "experiences": [],
+  "projects": [],
+  "coursework": [
+    { "id": "c1", "name": "Foundations of Data Science", "description": "Intro to pandas, numpy, and data analysis" }
+  ],
+  "interests": ["data engineering", "backend development"],
+  "updatedAt": "2026-05-01T00:00:00.000Z"
+}

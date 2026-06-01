@@ -86,15 +86,15 @@ When agents need to find project documents or code, look here:
 
 | Phase | Deliverable | Status |
 |-------|------------|--------|
-| Setup | Tech stack chosen | Not started |
-| Setup | Code scaffold | Not started |
+| Setup | Tech stack chosen | Done |
+| Setup | Code scaffold | Done |
 | PM | Feature Brief | Done |
 | PM | PRD | Done |
 | PM | User Stories | Done |
 | PM | Competitive Analysis | Not started |
-| PM | Prioritization | Not started |
+| PM | Prioritization | Skipped (covered in PRD MoSCoW + roadmap) |
 | PM | Roadmap | Done |
-| PM | Rollout Package | Not started |
+| PM | Rollout Package | Skipped (solo tool; revisit for Phase 2 expansion) |
 | Design | UX Brief | Skipped (Phase 1 — no UI; revisit for Phase 2) |
 | Design | Wireframe Spec | Skipped (Phase 1 — no UI; revisit for Phase 2) |
 | Design | Design Review | Skipped (Phase 1 — no UI; revisit for Phase 2) |

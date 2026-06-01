@@ -1,0 +1,14 @@
+{
+  "_note": "Placeholder selectors — must be updated by inspecting the live NUworks DOM before the scraper will work.",
+  "loginSuccessUrl": "https://northeastern-csm.symplicity.com/students/?mode=list&i=jobs",
+  "jobListContainer": ".jobs-list",
+  "jobItem": ".job-item",
+  "jobTitle": ".job-title a",
+  "jobCompany": ".employer-name",
+  "jobDeadline": ".deadline-date",
+  "jobPostedDate": ".posted-date",
+  "jobDescription": ".job-description",
+  "jobRequirements": ".job-requirements",
+  "jobId": "[data-job-id]",
+  "jobDetailUrl": ".job-title a"
+}
