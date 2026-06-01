@@ -51,7 +51,7 @@ function decrypt(payload: EncryptedPayload): string {
 
 export function saveCredentials(credentials: Credentials): void {
   const payload = encrypt(JSON.stringify(credentials));
-  fs.writeFileSync(CREDENTIALS_PATH, JSON.stringify(payload), 'utf-8');
+  fs.writeFileSync(CREDENTIALS_PATH, JSON.stringify(payload), { encoding: 'utf-8', mode: 0o600 });
 }
 
 export function loadCredentials(): Credentials | null {
