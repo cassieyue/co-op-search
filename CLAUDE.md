@@ -86,7 +86,7 @@ When agents need to find project documents or code, look here:
 
 | Phase | Deliverable | Status |
 |-------|------------|--------|
-| Setup | Tech stack chosen | Done |
+| Setup | Tech stack chosen | Done (documented 2026-05-31) |
 | Setup | Code scaffold | Done |
 | PM | Feature Brief | Done |
 | PM | PRD | Done |
