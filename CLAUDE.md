@@ -101,7 +101,7 @@ When agents need to find project documents or code, look here:
 | Design | Usability Test Plan | Skipped (Phase 1 — no UI; revisit for Phase 2) |
 | Design | Design Handoff | Skipped (Phase 1 — no UI; revisit for Phase 2) |
 | Dev | Architectural Design | Skipped (covered in Tech Spec) |
-| Dev | Tech Spec | Done |
+| Dev | Tech Spec | Done (updated 2026-05-31) |
 | Dev | API Spec | Not started |
 | Dev | Dev Plan | Not started |
 | Dev | QA Test Plan | Not started |

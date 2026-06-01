@@ -3,18 +3,18 @@
 **Project**: Co-op Search
 **Status**: Draft
 **Created**: 2026-05-23
-**Last Updated**: 2026-05-23
+**Last Updated**: 2026-05-31
 **PRD**: `pm/prd.md`
 
 ---
 
 ## 1. Overview
 
-Phase 1 builds the co-op search tool as a **Claude MCP plugin** — a local MCP server that exposes tools for browser automation and data I/O, while Claude itself acts as the intelligence layer (matching, generation, interview prep) and the user interface (conversation, slash commands).
+Phase 1 builds the co-op search tool as a **Claude MCP plugin** — a local MCP server that exposes tools for REST API calls and data I/O, while Claude itself acts as the intelligence layer (matching, generation, interview prep) and the user interface (conversation, slash commands).
 
 There is no web UI in Phase 1. All interaction happens through Claude CLI. Phase 2 will wrap this same backend in a web interface.
 
-**Key architectural principle:** The MCP server is the I/O layer only. It handles Playwright automation, file reads/writes, PDF parsing, and session management. Claude handles all reasoning, ranking, and generation using the data the MCP server provides.
+**Key architectural principle:** The MCP server is the I/O layer only. It handles NUworks REST API calls, file reads/writes, PDF parsing, and credential management. Claude handles all reasoning, ranking, and generation using the data the MCP server provides.
 
 ---
 
@@ -23,8 +23,7 @@ There is no web UI in Phase 1. All interaction happens through Claude CLI. Phase
 ### Goals
 - Implement a working end-to-end workflow: scrape → match → tailor → prep → (submit)
 - Keep the MCP server stateless where possible — all state lives in local JSON files
-- Make DOM selectors externally configurable so NUworks UI changes don't require code deploys
-- Never store NUworks credentials — session cookies only, encrypted at rest
+- Never store NUworks credentials in plaintext — encrypted at rest, tied to the local machine
 
 ### Non-Goals
 - Web UI (Phase 2)
@@ -42,21 +41,21 @@ User
 Claude (claude-sonnet-4-6)
   ↓ MCP tool calls
 MCP Server (Node.js / TypeScript)
-  ├── session.ts      — cookie encrypt/decrypt, Playwright login
-  ├── scraper.ts      — Playwright NUworks DOM extraction
+  ├── session.ts      — credential import (cURL parse), check_session
+  ├── scraper.ts      — NUworks REST API fetch (/api/v2/jobs)
   ├── profile.ts      — profile read/write
   ├── jobs.ts         — jobs cache read/write
   ├── documents.ts    — resume/cover letter file save
   ├── tracker.ts      — application tracker read/write
   ├── pdf.ts          — PDF resume text extraction
-  └── submitter.ts    — NUworks form submission (Phase 1b)
+  └── submitter.ts    — NUworks form submission (Phase 1b, Playwright)
   ↓ reads/writes
 Local Data (gitignored)
   ├── data/profile.json
   ├── data/jobs-cache.json
   ├── data/applications.json
   └── data/documents/       ← generated resumes and cover letters
-~/.nuworks-session           ← encrypted cookies (outside project dir)
+~/.nuworks-session           ← encrypted credentials (outside project dir)
 ```
 
 Claude's role:
@@ -71,29 +70,29 @@ Claude's role:
 
 ```
 co-op-search/
+├── .mcp.json                  ← registers the MCP server with Claude Code
 ├── mcp-server/
 │   ├── src/
 │   │   ├── index.ts           ← MCP server entry point, tool registration
 │   │   ├── tools/
-│   │   │   ├── session.ts     ← login, check session, load/save cookies
-│   │   │   ├── scraper.ts     ← Playwright NUworks scraper
+│   │   │   ├── session.ts     ← import_credentials (cURL parse), check_session
+│   │   │   ├── scraper.ts     ← search_jobs via NUworks REST API
 │   │   │   ├── profile.ts     ← get_profile, save_profile
-│   │   │   ├── jobs.ts        ← get_jobs, save_jobs_cache
+│   │   │   ├── jobs.ts        ← get_jobs (cache read)
 │   │   │   ├── documents.ts   ← save_document (resume/cover letter)
 │   │   │   ├── tracker.ts     ← get_applications, save_application
 │   │   │   ├── pdf.ts         ← parse_resume_pdf
 │   │   │   └── submitter.ts   ← submit_to_nuworks (Phase 1b)
 │   │   ├── lib/
-│   │   │   ├── crypto.ts      ← AES-256-GCM cookie encryption
+│   │   │   ├── crypto.ts      ← AES-256-GCM credential encryption
 │   │   │   └── storage.ts     ← typed JSON read/write helpers
 │   │   └── types/
 │   │       └── index.ts       ← Profile, Job, Application types
-│   ├── selectors.json         ← NUworks DOM selectors (external config)
 │   ├── package.json
 │   └── tsconfig.json
 ├── .claude/
 │   └── skills/
-│       ├── scan.md            ← /scan: scrape + rank jobs
+│       ├── scan.md            ← /scan: fetch + rank jobs
 │       ├── jobs.md            ← /jobs: show cached ranked list
 │       ├── apply.md           ← /apply: resume + cover letter workflow
 │       ├── prep.md            ← /prep: interview prep suite
@@ -166,11 +165,16 @@ interface Job {
   title: string;
   company: string;
   description: string;
-  requirements: string[];
+  requirements: string[]; // always [] from API; Claude extracts requirements from description at match time
   deadline?: string;    // ISO 8601 date
   postedDate: string;
   nuworksUrl: string;
   scrapedAt: string;
+  // Additional fields from the Symplicity REST API
+  location?: string;
+  payRange?: string;
+  isQualified?: boolean;  // NUworks eligibility flag
+  workType?: string;      // e.g. "remote", "hybrid", "on-site"
 }
 
 // applications.json
@@ -197,25 +201,30 @@ interface Application {
 All tools are registered in `index.ts` with Zod input schemas and return plain JSON objects.
 
 ### `check_session`
-Reads the encrypted session file and checks whether NUworks cookies are still valid.
+Reads the encrypted credentials file and checks whether they are likely still fresh (NUworks sessions expire after ~30–60 min of inactivity).
 - **Input:** none
-- **Output:** `{ valid: boolean; expiresAt?: string }`
+- **Output:** `{ valid: boolean; importedAt?: string; ageMinutes?: number; warning?: string }`
 
-### `login_nuworks`
-Opens a Playwright browser window for the user to log in manually (including 2FA). Saves resulting cookies encrypted to `~/.nuworks-session`. Waits up to 3 minutes for login completion (detected by redirect to NUworks dashboard URL).
-- **Input:** none
+### `import_credentials`
+Parses a cURL command copied from browser DevTools and saves the extracted credentials encrypted to `~/.nuworks-session`. The user obtains the cURL via: DevTools → Network → find a `/api/v2/jobs` request → right-click → Copy as cURL.
+- **Input:** `{ curlString: string }`
 - **Output:** `{ success: boolean; error?: string }`
 - **Side effects:** writes `~/.nuworks-session`
 
-### `scrape_nuworks_jobs`
-Launches Playwright with saved session cookies, navigates to NUworks co-op listings, extracts all business-relevant jobs posted since last scrape. Uses `selectors.json` for all DOM queries. On selector mismatch, returns a structured error identifying the failing selector — does not throw.
-- **Input:** `{ since?: string }` (ISO 8601; defaults to `lastScrapedAt` from cache)
-- **Output:** `{ jobs: Job[]; newCount: number; lastScrapedAt: string; error?: string }`
+### `search_jobs`
+Calls the NUworks Symplicity REST API (`GET /api/v2/jobs`) using the saved credentials. Merges new results into the local jobs cache (existing jobs matched by ID are preserved).
+- **Input:** `{ perPage?: number; page?: number; sort?: string; jobType?: string; majorCode?: string }`
+  - `perPage`: default 500
+  - `sort`: default `!postdate` (newest first)
+  - `jobType`: `'5'` = co-op
+  - `majorCode`: e.g. `'0140'` for D'Amore-McKim School of Business
+- **Output:** `{ jobs: Job[]; newCount: number; total: number; lastScrapedAt: string; error?: string }`
+  - `error` values: `'no_credentials'`, `'credentials_expired'`, `'api_error_<status>'`
 - **Side effects:** writes `data/jobs-cache.json`; appends to `data/scrape-log.json`
 
 ### `get_jobs`
-Returns cached job listings from disk.
-- **Input:** `{ since?: string }`
+Returns cached job listings from disk without triggering an API call.
+- **Input:** `{ since?: string }` (ISO 8601 filter)
 - **Output:** `{ jobs: Job[]; lastScrapedAt: string | null }`
 
 ### `get_profile`
@@ -248,7 +257,7 @@ Creates or updates an application entry matched by `jobId`.
 - **Output:** `{ application: Application }`
 
 ### `submit_to_nuworks` *(Phase 1b)*
-Navigates to the NUworks application form for a job and submits. Always requires explicit user confirmation before calling. Returns `fallbackUrl` on failure so the user can submit manually.
+Navigates to the NUworks application form for a job and submits via Playwright. Always requires explicit user confirmation before calling. Returns `fallbackUrl` on failure so the user can submit manually.
 - **Input:** `{ jobId: string; resumePath: string; coverLetterPath?: string }`
 - **Output:** `{ success: boolean; nuworksApplicationId?: string; fallbackUrl?: string; error?: string }`
 
@@ -259,11 +268,11 @@ Navigates to the NUworks application form for a job and submits. Always requires
 Skills in `.claude/skills/` are instruction files for Claude. They do not execute code — they tell Claude which MCP tools to call and in what order.
 
 ### `/scan`
-1. Call `check_session` → if invalid, call `login_nuworks`
-2. Call `scrape_nuworks_jobs`
+1. Call `check_session` → if invalid or stale, call `import_credentials` (prompt user to paste DevTools cURL)
+2. Call `search_jobs`
 3. Call `get_profile`
 4. Score all jobs against the profile (in Claude's context): 0–100 score across major, skills, experiences, coursework; top 3 reasons per job
-5. Present ranked list: title, company, deadline, score, reasons
+5. Present ranked list: title, company, location, deadline, score, reasons
 6. Prompt user to select a job or run `/apply`
 
 ### `/jobs`
@@ -297,7 +306,11 @@ Skills in `.claude/skills/` are instruction files for Claude. They do not execut
 
 ---
 
-## 8. Session & Security
+## 8. Credential Management & Security
+
+**Auth approach:** The user logs into NUworks in their normal browser (including 2FA), opens DevTools, finds any `/api/v2/jobs` network request, and copies it as a cURL command. This cURL contains the `Authorization: Basic <token>` header and session cookies that are used for all subsequent API calls. No browser automation is required for credential setup.
+
+**Session lifetime:** NUworks sessions expire after ~30–60 min of inactivity. `check_session` warns when credentials are >30 min old. The user re-imports credentials by pasting a fresh cURL — a 30-second operation.
 
 **Encryption:** AES-256-GCM
 
@@ -305,9 +318,14 @@ Skills in `.claude/skills/` are instruction files for Claude. They do not execut
 
 **Storage:** `~/.nuworks-session` — home directory, outside project directory, never committed.
 
-**File format:**
+**File format (encrypted payload):**
 ```json
 { "iv": "<hex>", "authTag": "<hex>", "data": "<hex>" }
+```
+
+**Decrypted payload:**
+```json
+{ "authorization": "Basic <token>", "cookies": "<raw cookie string>", "importedAt": "<ISO 8601>" }
 ```
 
 **Gitignore requirements:**
@@ -321,31 +339,44 @@ data/
 
 ---
 
-## 9. DOM Selector Configuration
+## 9. NUworks API
 
-`selectors.json` externalizes all NUworks DOM selectors:
+The NUworks platform is built on Symplicity CSM. The REST API was discovered via DevTools inspection — it is not publicly documented.
 
+**Base URL:** `https://northeastern-csm.symplicity.com/api/v2/jobs`
+
+**Auth:** `Authorization: Basic <token>` + session cookies (both sourced from the DevTools cURL)
+
+**Key query parameters:**
+| Parameter | Default | Notes |
+|-----------|---------|-------|
+| `perPage` | 500 | Max observed: 1736 |
+| `page` | 1 | |
+| `sort` | `!postdate` | Newest first |
+| `job_type` | `5` | 5 = co-op |
+| `json_mode` | `read_only` | Always set |
+| `targeted_academic_majors` | — | Major filter code (e.g. `0140`) |
+
+**Response envelope:**
 ```json
-{
-  "loginSuccessUrl": "https://northeastern-csm.symplicity.com/students/?mode=list&i=jobs",
-  "jobListContainer": ".jobs-list",
-  "jobItem": ".job-item",
-  "jobTitle": ".job-title a",
-  "jobCompany": ".employer-name",
-  "jobDeadline": ".deadline-date",
-  "jobPostedDate": ".posted-date",
-  "jobDescription": ".job-description",
-  "jobRequirements": ".job-requirements"
-}
+{ "results": [...], "recordsTotal": 342 }
 ```
 
-When a selector fails, the scraper returns:
-```json
-{ "error": "selector_failed", "selector": "<name>", "htmlSnippet": "<context>" }
-```
-This allows fixing broken selectors by editing `selectors.json` only — no code change needed.
+**Key response fields per job** (field names verified via DevTools):
+| API field | Maps to | Notes |
+|-----------|---------|-------|
+| `id` | `Job.id` | |
+| `position` | `Job.title` | |
+| `employer.name` | `Job.company` | |
+| `description` | `Job.description` | Requirements embedded here |
+| `end_date` | `Job.deadline` | |
+| `postdate` | `Job.postedDate` | |
+| `location` | `Job.location` | |
+| `salary` | `Job.payRange` | |
+| `qualified` | `Job.isQualified` | NUworks eligibility flag |
+| `work_type` | `Job.workType` | remote / hybrid / on-site |
 
-> **Note:** Actual selector values are placeholders. The NUworks DOM must be inspected manually in development to populate correct values before the scraper will work.
+If the API response shape changes (e.g. a field is renamed), update `mapApiJob()` in `scraper.ts`. The `extractResults()` function handles both `{ results: [...] }` and bare array responses as a fallback.
 
 ---
 
@@ -353,9 +384,11 @@ This allows fixing broken selectors by editing `selectors.json` only — no code
 
 | Scenario | Detection | Response |
 |----------|-----------|----------|
-| NUworks session expired (pre-scrape) | `check_session` returns `{ valid: false }` | Claude prompts re-login; calls `login_nuworks` |
-| Session expired mid-scrape | Playwright redirected to login page | Scraper returns `{ error: "session_expired" }`; Claude prompts re-login and retries |
-| DOM selector mismatch | Element not found in Playwright | Returns `{ error: "selector_failed", selector: "..." }`; logged to `data/scrape-log.json` |
+| No credentials saved | `check_session` returns `{ valid: false }` | Claude prompts user to paste cURL; calls `import_credentials` |
+| Credentials stale (>30 min) | `check_session` returns `{ valid: false, warning }` | Claude warns and prompts fresh cURL import |
+| Credentials expired (API call) | `search_jobs` returns `{ error: "credentials_expired" }` (401/403) | Claude prompts user to re-import credentials and retries |
+| API error (non-auth) | `search_jobs` returns `{ error: "api_error_<status>" }` | Claude reports status; user may retry |
+| Network error | `fetch` throws; caught in try/catch | Returns error string; logged to `data/error-log.json` |
 | PDF parse failure | Exception in pdf-parse | Returns `{ rawText: "", error: "..." }`; Claude asks user to paste resume text manually |
 | No jobs in cache | `get_jobs` returns `jobs: []` | Claude: "No jobs cached yet — run /scan to fetch listings" |
 | Sparse profile (no experiences) | `experiences` array is empty | Resume generated from coursework + interests; gap noted explicitly to user |
@@ -370,16 +403,17 @@ This allows fixing broken selectors by editing `selectors.json` only — no code
 - `crypto.ts`: encrypt → decrypt round trip; different machine keys produce different output
 - `storage.ts`: read/write/merge JSON; missing file returns default; malformed JSON returns error
 - `pdf.ts`: text extracted from valid PDF; empty/corrupt PDF returns graceful error
+- `session.ts`: `importCredentials` parses valid cURL; rejects cURL missing auth header; rejects cURL missing cookies
 
 ### Integration tests
 - Profile: `save_profile` → `get_profile` → verify round trip
-- Jobs: `scrape_nuworks_jobs` output → `get_jobs` → verify schema compliance
+- Jobs: `search_jobs` output → `get_jobs` → verify schema compliance
 - Tracker: `save_application` → update status → `get_applications`
 
-### Manual tests (Playwright — cannot be automated without live NUworks)
-- Login: browser opens, 2FA completes, cookies saved
-- Scrape: jobs extracted correctly from live NUworks listing page
-- Submission (Phase 1b): form filled and submitted on live NUworks
+### Manual tests (require live NUworks session)
+- Credential import: user pastes cURL → `import_credentials` succeeds → `check_session` returns valid
+- Job fetch: `search_jobs` returns jobs with expected fields populated
+- Submission (Phase 1b): Playwright form fill and submit on live NUworks
 
 ### Test fixtures
 ```
@@ -387,7 +421,8 @@ mcp-server/test/fixtures/
 ├── profile-sparse.json    ← Persona A: 0 experiences, 2 skills
 ├── profile-full.json      ← Persona B: 3 experiences, 8 skills
 ├── sample-resume.pdf
-└── jobs-sample.json       ← 20 jobs across relevance levels
+├── jobs-sample.json       ← 20 jobs across relevance levels
+└── sample-curl.txt        ← sanitized cURL for credential import tests
 ```
 
 ---
@@ -396,7 +431,7 @@ mcp-server/test/fixtures/
 
 Local log files (append-only JSON arrays):
 
-- **`data/scrape-log.json`** — each scrape run: timestamp, job count, new count, selector errors
+- **`data/scrape-log.json`** — each API call: timestamp, job count, new count, any errors
 - **`data/error-log.json`** — tool errors: timestamp, tool name, error type, message
 
 MCP tools write to stderr (not stdout, which is reserved for the MCP protocol). Errors are visible in Claude's tool call output.
@@ -407,9 +442,10 @@ MCP tools write to stderr (not stdout, which is reserved for the MCP protocol). 
 
 | Component | Choice | Rationale |
 |-----------|--------|-----------|
-| Language | TypeScript + Node.js | Best MCP SDK support; Playwright is Node-native |
+| Language | TypeScript + Node.js | Best MCP SDK support |
 | MCP SDK | `@modelcontextprotocol/sdk` | Official SDK |
-| Browser automation | `playwright` | Reliable DOM access; good cookie management API |
+| HTTP client | Node.js built-in `fetch` | No extra dependency; used for NUworks REST API calls |
+| Browser automation | `playwright` | Phase 1b submission only; not used for credential setup or job fetching |
 | PDF parsing | `pdf-parse` | Simple text extraction; no native dependencies |
 | Input validation | `zod` | Runtime schema validation for all MCP tool inputs |
 | Encryption | Node.js built-in `crypto` | No external dependency; AES-256-GCM |
@@ -427,20 +463,20 @@ MCP tools write to stderr (not stdout, which is reserved for the MCP protocol). 
 | MCP server scaffold (TypeScript, package.json, tsconfig, stub tools) | 2 |
 | Shared TypeScript types | 1 |
 | Storage helpers (typed JSON read/write, auto-create data/) | 1 |
-| Cookie encryption (AES-256-GCM, machine-derived key) | 3 |
-| `login_nuworks` tool (Playwright browser window, save cookies) | 3 |
-| `check_session` tool | 2 |
-| `scrape_nuworks_jobs` tool (DOM extraction, selector config) | 5 |
+| Credential encryption (AES-256-GCM, machine-derived key) | 2 |
+| `import_credentials` tool (cURL parse, save encrypted) | 2 |
+| `check_session` tool | 1 |
+| `search_jobs` tool (REST API fetch, cache merge) | 3 |
 | `parse_resume_pdf` tool | 2 |
 | `get_profile` + `save_profile` tools | 1 |
 | `get_jobs` tool | 1 |
 | `save_document` tool | 1 |
 | `/profile` Claude skill | 2 |
-| `/scan` Claude skill (scrape + score + rank) | 3 |
+| `/scan` Claude skill (fetch + score + rank) | 3 |
 | `/jobs` Claude skill (cached + score + rank) | 2 |
 | `/apply` Claude skill (resume + cover letter + sparse profile handling) | 3 |
 | Unit + integration tests | 3 |
-| **Phase 1a total** | **35** |
+| **Phase 1a total** | **30** |
 
 ### Phase 1b — P1 Features
 
@@ -453,11 +489,11 @@ MCP tools write to stderr (not stdout, which is reserved for the MCP protocol). 
 | Tests for tracker + submission | 2 |
 | **Phase 1b total** | **14** |
 
-**Total Phase 1: 49 points**
+**Total Phase 1: 44 points**
 
-**Critical path:** `check_session → login_nuworks → scrape_nuworks_jobs → get_jobs → get_profile → /scan`
+**Critical path:** `import_credentials → check_session → search_jobs → get_jobs → get_profile → /scan`
 
-The scraper (5pts) is the highest-risk task — NUworks DOM must be inspected manually to populate `selectors.json` with correct values. This should be done first.
+The `search_jobs` tool (3pts) is still the highest-risk task — the Symplicity API fields were verified via DevTools inspection but may shift. The `mapApiJob()` field mapping should be validated against a live response before declaring the scraper done.
 
 ---
 
@@ -465,7 +501,9 @@ The scraper (5pts) is the highest-risk task — NUworks DOM must be inspected ma
 
 | Option | Pros | Cons | Decision |
 |--------|------|------|----------|
-| Chrome extension instead of Playwright MCP | Natural 2FA, no session file | Can't run scheduled background scrapes | Rejected — scheduled scraping is core |
+| Playwright DOM scraping (original plan) | No API reverse-engineering needed | Fragile — DOM changes break it; slower; requires Playwright for every scrape | **Replaced** — REST API is faster, more reliable, and requires no browser at scrape time |
+| Chrome extension instead of Playwright | Natural 2FA, no session file | Can't run scheduled background scrapes | Rejected — scheduled scraping is core |
+| Playwright for credential setup (original plan) | Fully automated login | Adds Playwright dependency to the auth flow; overkill given the cURL approach works | **Replaced** — cURL import is simpler and handles 2FA naturally |
 | MCP server calls Claude API for generation | Self-contained | Extra cost, extra latency, loses conversation context | Rejected — Claude handles generation in its own context |
 | SQLite instead of JSON files | Queries, transactions, indexing | DB setup overhead; harder to inspect/debug | Deferred to Phase 2 if complexity grows |
-| Python instead of TypeScript | Familiar for data work | Weaker MCP SDK; Playwright less idiomatic | Rejected |
+| Python instead of TypeScript | Familiar for data work | Weaker MCP SDK; less idiomatic | Rejected |
