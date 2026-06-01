@@ -1,7 +1,9 @@
-// MCP tools: check_session and import_credentials.
-// Credentials (auth token + cookies) come from a cURL copied out of browser DevTools.
-// No browser automation needed — the user logs in manually and pastes the cURL once per session.
+// MCP tools: check_session, import_credentials, and login_nuworks.
+// Preferred auth: login_nuworks opens a browser window, user logs in normally,
+// Playwright intercepts the first /api/v2/jobs request and captures credentials automatically.
+// Fallback: import_credentials accepts a cURL string pasted from DevTools.
 
+import { chromium, type Browser } from 'playwright';
 import { loadCredentials, saveCredentials } from '../lib/crypto.js';
 
 const SESSION_MAX_AGE_MS = 30 * 60 * 1000; // warn after 30 min; sessions expire ~30-60 min of inactivity
@@ -53,4 +55,60 @@ function parseCookies(curlString: string): string | null {
   // Matches: -b 'cookie string' or -b "cookie string"
   const match = curlString.match(/-b\s+['"]([^'"]+)['"]/);
   return match ? match[1] : null;
+}
+
+// Opens a visible browser window for the user to log in to NUworks.
+// After login is detected, automatically navigates to the jobs search page.
+// Intercepts the first /api/v2/jobs request to capture the Authorization header
+// and session cookies, then saves them encrypted and closes the browser.
+export async function loginNuworks(): Promise<{ success: boolean; error?: string }> {
+  let browser: Browser | null = null;
+
+  try {
+    browser = await chromium.launch({ headless: false });
+    const context = await browser.newContext();
+    const page = await context.newPage();
+
+    await page.goto('https://northeastern-csm.symplicity.com/students/');
+
+    return await new Promise<{ success: boolean; error?: string }>((resolve) => {
+      const TIMEOUT_MS = 5 * 60 * 1000;
+
+      const timer = setTimeout(async () => {
+        await browser?.close();
+        resolve({ success: false, error: 'Timed out after 5 minutes — no NUworks API request detected' });
+      }, TIMEOUT_MS);
+
+      // Capture credentials from the first /api/v2/jobs request.
+      page.on('request', async (request) => {
+        if (!request.url().includes('/api/v2/jobs')) return;
+        const headers = request.headers();
+        const authorization = headers['authorization'];
+        const cookies = headers['cookie'];
+        if (!authorization || !cookies) return;
+
+        clearTimeout(timer);
+        saveCredentials({ authorization, cookies, importedAt: new Date().toISOString() });
+        await browser?.close();
+        resolve({ success: true });
+      });
+
+      // Once the user finishes login and lands in the app, auto-navigate to jobs
+      // search so the API call fires without them having to click anything.
+      page.waitForURL('**/students/app/**', { timeout: TIMEOUT_MS })
+        .then(async () => {
+          try {
+            await page.goto('https://northeastern-csm.symplicity.com/students/app/jobs/search');
+          } catch {
+            // If auto-navigation fails the user can click into Jobs manually.
+          }
+        })
+        .catch(() => {
+          // Timeout waiting for post-login URL — user will navigate manually.
+        });
+    });
+  } catch (err) {
+    await browser?.close();
+    return { success: false, error: String(err) };
+  }
 }

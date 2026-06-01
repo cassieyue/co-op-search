@@ -6,7 +6,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 
-import { checkSession, importCredentials } from './tools/session.js';
+import { checkSession, importCredentials, loginNuworks } from './tools/session.js';
 import { searchJobs } from './tools/scraper.js';
 import { getProfile, saveProfile } from './tools/profile.js';
 import { getJobs } from './tools/jobs.js';
@@ -21,6 +21,16 @@ const server = new McpServer({
 });
 
 // --- Session tools ---
+
+server.tool(
+  'login_nuworks',
+  'Open a browser window for the user to log in to NUworks. After login, automatically navigates to the jobs page and captures credentials from the network request. Closes the browser when done. Blocks until credentials are captured or 5 minutes elapse.',
+  {},
+  async () => {
+    const result = await loginNuworks();
+    return { content: [{ type: 'text', text: JSON.stringify(result) }] };
+  }
+);
 
 server.tool(
   'check_session',

@@ -6,14 +6,9 @@ Fetch fresh job listings from the NUworks API and present a ranked list matched 
 
 1. Call `check_session`.
    - If `valid: false`, tell the user:
-     > "Your NUworks credentials are missing or expired. To refresh:
-     > 1. Log into NUworks at https://northeastern-csm.symplicity.com/students/
-     > 2. Open DevTools (F12) → Network tab → filter by XHR/Fetch
-     > 3. Trigger a job search on the page
-     > 4. Find the request to `/api/v2/jobs?...` → right-click → Copy as cURL
-     > 5. Paste the cURL here"
-   - When the user pastes the cURL, call `import_credentials` with it.
-   - If `import_credentials` returns `success: false`, show the error and ask them to try again.
+     > "Your NUworks credentials are missing or expired — opening a browser window for you to log in."
+   - Call `login_nuworks`. This opens a browser; the user logs in normally and the credentials are captured automatically.
+   - If `login_nuworks` returns `success: false`, show the error and suggest running `/login` directly to retry.
 
 2. Call `search_jobs` (no params — defaults to all co-op jobs, newest first).
    - If result contains `error: "credentials_expired"`, repeat step 1 to get fresh credentials, then retry.
