@@ -93,11 +93,12 @@ export async function searchJobs(params: SearchJobsParams = {}): Promise<SearchJ
 }
 
 // Extracts the results array from the API response envelope.
-// Symplicity returns { results: [...], recordsTotal: N } based on DevTools observation.
+// Symplicity /api/v2/jobs returns { models: [...], total: N } — confirmed via DevTools.
 function extractResults(raw: unknown): Record<string, unknown>[] {
   if (Array.isArray(raw)) return raw as Record<string, unknown>[];
   if (raw && typeof raw === 'object') {
     const obj = raw as Record<string, unknown>;
+    if (Array.isArray(obj['models'])) return obj['models'] as Record<string, unknown>[];
     if (Array.isArray(obj['results'])) return obj['results'] as Record<string, unknown>[];
     if (Array.isArray(obj['items'])) return obj['items'] as Record<string, unknown>[];
   }
@@ -114,19 +115,22 @@ function extractTotal(raw: unknown): number | null {
 }
 
 // Maps a raw Symplicity API job object to our Job type.
-// Field names verified via DevTools — update here if the API response shape changes.
+// Field names verified via DevTools on /api/v2/jobs — update here if the API response shape changes.
 function mapApiJob(j: Record<string, unknown>, scrapedAt: string): Job {
-  const employer = (j['employer'] ?? {}) as Record<string, unknown>;
-  const id = String(j['id'] ?? j['job_id'] ?? '');
-  const title = String(j['position'] ?? j['title'] ?? '');
-  const company = String(employer['name'] ?? j['employer_name'] ?? '');
-  const description = String(j['description'] ?? j['job_description'] ?? '');
-  const deadline = j['end_date'] ? String(j['end_date']) : undefined;
-  const postedDate = String(j['postdate'] ?? j['post_date'] ?? scrapedAt);
-  const location = String(j['location'] ?? '');
-  const payRange = j['salary'] ? String(j['salary']) : undefined;
-  const isQualified = Boolean(j['qualified']);
-  const workType = String(j['work_type'] ?? j['remote_type'] ?? '');
+  const id = String(j['job_id'] ?? j['id'] ?? '');
+  const title = String(j['job_title'] ?? j['position'] ?? '');
+  const company = String(j['name'] ?? '');
+  const description = String(j['job_desc'] ?? j['description'] ?? '');
+  const deadline = j['deadline'] ? String(j['deadline']) : undefined;
+  const postedDate = String(j['postdate'] ?? scrapedAt);
+  const location = String(j['job_location'] ?? j['location'] ?? '');
+  const from = j['compensation_from'] ? `$${j['compensation_from']}` : null;
+  const to = j['compensation_to'] ? `$${j['compensation_to']}` : null;
+  const freq = j['compensation_frequency'] ? String(j['compensation_frequency']) : null;
+  const payRange = from ? [from, to ? `–${to}` : '', freq ? ` ${freq}` : ''].join('') : undefined;
+  // API returns "Not Qualified" or "Qualified" (or null) — not a boolean
+  const isQualified = j['qualified'] != null && j['qualified'] !== 'Not Qualified' && j['qualified'] !== '';
+  const workType = j['symp_remote_onsite'] ? String(j['symp_remote_onsite']) : undefined;
 
   return {
     id,
