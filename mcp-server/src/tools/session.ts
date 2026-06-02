@@ -71,42 +71,31 @@ export async function loginNuworks(): Promise<{ success: boolean; error?: string
 
     await page.goto('https://northeastern-csm.symplicity.com/students/');
 
-    return await new Promise<{ success: boolean; error?: string }>((resolve) => {
-      const TIMEOUT_MS = 5 * 60 * 1000;
+    const TIMEOUT_MS = 5 * 60 * 1000;
 
-      const timer = setTimeout(async () => {
-        await browser?.close();
-        resolve({ success: false, error: 'Timed out after 5 minutes — no NUworks API request detected' });
-      }, TIMEOUT_MS);
+    // Poll page.url() directly — avoids relying on events or in-browser JS execution.
+    const deadline = Date.now() + TIMEOUT_MS;
+    while (Date.now() < deadline) {
+      if (page.url().includes('/students/app')) break;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    if (!page.url().includes('/students/app')) {
+      await browser.close();
+      return { success: false, error: 'Timed out waiting for login' };
+    }
 
-      // Capture credentials from the first /api/v2/jobs request.
-      page.on('request', async (request) => {
-        if (!request.url().includes('/api/v2/jobs')) return;
-        const headers = request.headers();
-        const authorization = headers['authorization'];
-        const cookies = headers['cookie'];
-        if (!authorization || !cookies) return;
+    // Extract cookies directly from the browser context — no API intercept needed.
+    const cookieObjects = await context.cookies();
+    const cookies = cookieObjects.map((c) => `${c.name}=${c.value}`).join('; ');
 
-        clearTimeout(timer);
-        saveCredentials({ authorization, cookies, importedAt: new Date().toISOString() });
-        await browser?.close();
-        resolve({ success: true });
-      });
+    if (!cookies) {
+      await browser.close();
+      return { success: false, error: 'No cookies found after login.' };
+    }
 
-      // Once the user finishes login and lands in the app, auto-navigate to jobs
-      // search so the API call fires without them having to click anything.
-      page.waitForURL('**/students/app/**', { timeout: TIMEOUT_MS })
-        .then(async () => {
-          try {
-            await page.goto('https://northeastern-csm.symplicity.com/students/app/jobs/search');
-          } catch {
-            // If auto-navigation fails the user can click into Jobs manually.
-          }
-        })
-        .catch(() => {
-          // Timeout waiting for post-login URL — user will navigate manually.
-        });
-    });
+    saveCredentials({ authorization: '', cookies, importedAt: new Date().toISOString() });
+    await browser.close();
+    return { success: true };
   } catch (err) {
     await browser?.close();
     return { success: false, error: String(err) };
