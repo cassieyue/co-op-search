@@ -69,7 +69,9 @@ export async function loginNuworks(): Promise<{ success: boolean; error?: string
     const context = await browser.newContext();
     const page = await context.newPage();
 
-    await page.goto('https://northeastern-csm.symplicity.com/students/');
+    // waitUntil: 'commit' returns as soon as the URL changes — avoids blocking
+    // on the full SSO/2FA redirect chain during login.
+    await page.goto('https://northeastern-csm.symplicity.com/students/', { waitUntil: 'commit' });
 
     const TIMEOUT_MS = 5 * 60 * 1000;
 
