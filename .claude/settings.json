@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__co-op-search__login_nuworks",
+      "mcp__co-op-search__check_session",
+      "mcp__co-op-search__import_credentials",
+      "mcp__co-op-search__search_jobs",
+      "mcp__co-op-search__get_jobs",
+      "mcp__co-op-search__get_profile",
+      "mcp__co-op-search__save_profile",
+      "mcp__co-op-search__parse_resume_pdf",
+      "mcp__co-op-search__save_document",
+      "mcp__co-op-search__get_applications",
+      "mcp__co-op-search__save_application",
+      "mcp__co-op-search__submit_to_nuworks"
+    ]
+  }
+}
