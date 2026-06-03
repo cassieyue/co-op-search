@@ -3,6 +3,7 @@
 
 import { readJson, writeJson } from '../lib/storage.js';
 import type { Profile } from '../types/index.js';
+import { clearJobScores } from './jobs.js';
 
 const PROFILE_FILE = 'profile.json';
 
@@ -32,5 +33,7 @@ export function saveProfile(update: Partial<Profile>): { success: boolean; profi
     updatedAt: new Date().toISOString(),
   };
   writeJson(PROFILE_FILE, updated);
+  // Profile change invalidates all cached match scores — clear them so /jobs re-scores against the new profile.
+  clearJobScores();
   return { success: true, profile: updated };
 }

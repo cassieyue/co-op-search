@@ -16,8 +16,12 @@ Optionally filter by keyword: `/jobs data engineering` returns only jobs matchin
 
 4. If `lastScrapedAt` is more than 3 days ago (or null), show a warning: "Cache is X days old — run `/scan` to refresh."
 
-5. Score and rank jobs the same way as `/scan` (steps 4–5 in scan.md).
+5. **Check for cached scores:**
+   - If all returned jobs have a `matchScore`, sort descending by `matchScore` and skip to step 7 — no re-scoring needed.
+   - If any jobs are missing `matchScore` (new jobs added since last scan, or profile was recently updated), score only those jobs against the profile using the same 0–100 criteria as `/scan`. Call `save_job_scores` with the newly scored jobs.
 
-6. If a keyword was provided, note at the top: "Showing results filtered by \"<keyword>\"."
+6. Sort all jobs descending by score.
 
-7. Present the ranked list and offer: "Type `/apply <job number>` to start an application."
+7. If a keyword was provided, note at the top: "Showing results filtered by \"<keyword>\"."
+
+8. Present the ranked list and offer: "Type `/apply <job number>` to start an application."

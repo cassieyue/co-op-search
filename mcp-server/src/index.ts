@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { checkSession, importCredentials, loginNuworks } from './tools/session.js';
 import { searchJobs } from './tools/scraper.js';
 import { getProfile, saveProfile } from './tools/profile.js';
-import { getJobs, getJobDescription } from './tools/jobs.js';
+import { getJobs, getJobDescription, saveJobScores } from './tools/jobs.js';
 import { saveDocument } from './tools/documents.js';
 import { getApplications, saveApplication } from './tools/tracker.js';
 import { parseResumePdf } from './tools/pdf.js';
@@ -81,6 +81,22 @@ server.tool(
   },
   async ({ since, query }) => {
     const result = getJobs(since, query);
+    return { content: [{ type: 'text', text: JSON.stringify(result) }] };
+  }
+);
+
+server.tool(
+  'save_job_scores',
+  'Persist Claude match scores for a batch of jobs into the cache. Call after scoring jobs in /scan or /jobs so subsequent calls can skip re-scoring.',
+  {
+    scores: z.array(z.object({
+      jobId: z.string(),
+      score: z.number().min(0).max(100),
+      reasons: z.array(z.string()),
+    })).describe('Array of job scores to save'),
+  },
+  async ({ scores }) => {
+    const result = saveJobScores(scores);
     return { content: [{ type: 'text', text: JSON.stringify(result) }] };
   }
 );

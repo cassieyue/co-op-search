@@ -26,7 +26,9 @@ Fetch fresh job listings from the NUworks API and present a ranked list matched 
    - `score`: 0–100
    - `reasons`: top 3 specific reasons (e.g. "Your Python and pandas skills match the data analysis requirements")
 
-5. Sort jobs descending by score. Present the top 20 as a ranked list:
+5. Call `save_job_scores` with the full array of `{ jobId, score, reasons }` for all scored jobs.
+
+6. Sort jobs descending by score. Present the top 20 as a ranked list:
    ```
    #1 [Score: 87] Software Engineer Co-op — Acme Corp (deadline: Jun 15)
       • Your Python and data pipeline experience aligns with the role requirements
@@ -35,7 +37,7 @@ Fetch fresh job listings from the NUworks API and present a ranked list matched 
    ```
    Include location, pay range, and qualified status if present in the job data.
 
-6. After presenting the list, offer: "Type `/apply <job number>` to start the application workflow, or ask me about any job."
+7. After presenting the list, offer: "Type `/apply <job number>` to start the application workflow, or ask me about any job."
 
 ## Sparse profile handling
 If the profile has 0 experiences and fewer than 3 skills, note: "Your profile is sparse — match scores may not be accurate. Run `/profile` to add your experiences, skills, and coursework."

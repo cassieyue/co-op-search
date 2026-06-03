@@ -59,6 +59,9 @@ export interface JobSummary {
   // Lifecycle tracking — set by the scraper on each scan
   lastSeenAt?: string;
   expired?: boolean;
+  // Match scores — set by Claude after scoring, cleared when profile changes
+  matchScore?: number;
+  matchReasons?: string[];
 }
 
 // Full job description — stored separately in jobs-descriptions.json, keyed by job ID.
