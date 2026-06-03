@@ -107,4 +107,23 @@ When agents need to find project documents or code, look here:
 | Dev | QA Test Plan | Not started |
 | Dev | Deployment Guide | Not started |
 
+### Phase 1 remaining features
+
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Interview prep — question generation | Not started | `/prep` skill file exists as spec only; no MCP tools or session storage |
+| Interview prep — STAR answer coaching | Not started | Part of `/prep`; same gap |
+| Interview prep — company research brief | Not started | Part of `/prep`; same gap |
+| Interview prep — mock interview mode | Not started | Part of `/prep`; same gap |
+| Application tracker command | Not started | `tracker.ts` + MCP tools built; needs `/tracker` skill to view/manage |
+| NUworks submission | Not started | `submitter.ts` built; not wired into `/apply` flow |
+
 Update this table as deliverables are completed — change status to **In progress**, **Done**, or **Skipped**.
+
+### Known limitations
+
+| Area | Limitation | Recommendation |
+|------|-----------|----------------|
+| Job cache — stale postings | Cache never removes expired jobs or updates changed postings. A job that closed on NUworks stays in the cache indefinitely. Students could start an `/apply` workflow on a listing that no longer exists. | On each `/scan`, mark jobs no longer returned by the API as expired and refresh changed fields on existing ones. |
+| Job cache — storage format | Jobs are stored as a flat JSON file. The entire file is read into memory and rewritten on every operation. Gets slow as the cache grows; no indexing or partial reads. | Migrate to SQLite before Phase 2 — single local file, supports indexing and partial reads, no added infrastructure. |
+| Match scoring — not persisted | Scores are recalculated by Claude on every `/scan` and `/jobs` call across all cached jobs. Not a problem at current scale but becomes a bottleneck with hundreds of postings. | Consider caching scores alongside jobs once the storage format is upgraded. |

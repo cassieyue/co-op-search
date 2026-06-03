@@ -58,6 +58,9 @@ export interface Job {
   payRange?: string;
   isQualified?: boolean;
   workType?: string;
+  // Lifecycle tracking — set by the scraper on each scan
+  lastSeenAt?: string;   // ISO timestamp of the most recent scan that returned this job
+  expired?: boolean;     // true if the job was not returned on the most recent scan
 }
 
 export interface JobsCache {

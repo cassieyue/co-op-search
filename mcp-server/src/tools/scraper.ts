@@ -19,6 +19,7 @@ export interface SearchJobsParams {
 export interface SearchJobsResult {
   jobs: Job[];
   newCount: number;
+  expiredCount: number;
   total: number;
   lastScrapedAt: string;
   error?: string;
@@ -27,7 +28,7 @@ export interface SearchJobsResult {
 export async function searchJobs(params: SearchJobsParams = {}): Promise<SearchJobsResult> {
   const credentials = loadCredentials();
   if (!credentials) {
-    return { jobs: [], newCount: 0, total: 0, lastScrapedAt: '', error: 'no_credentials' };
+    return { jobs: [], newCount: 0, expiredCount: 0, total: 0, lastScrapedAt: '', error: 'no_credentials' };
   }
 
   const url = new URL(API_BASE);
@@ -53,17 +54,17 @@ export async function searchJobs(params: SearchJobsParams = {}): Promise<SearchJ
     });
 
     if (response.status === 401 || response.status === 403) {
-      return { jobs: [], newCount: 0, total: 0, lastScrapedAt: '', error: 'credentials_expired' };
+      return { jobs: [], newCount: 0, expiredCount: 0, total: 0, lastScrapedAt: '', error: 'credentials_expired' };
     }
 
     if (!response.ok) {
-      return { jobs: [], newCount: 0, total: 0, lastScrapedAt: '', error: `api_error_${response.status}` };
+      return { jobs: [], newCount: 0, expiredCount: 0, total: 0, lastScrapedAt: '', error: `api_error_${response.status}` };
     }
 
     raw = await response.json();
   } catch (err) {
     appendJsonArray('error-log.json', { tool: 'search_jobs', error: String(err), timestamp: new Date().toISOString() });
-    return { jobs: [], newCount: 0, total: 0, lastScrapedAt: '', error: String(err) };
+    return { jobs: [], newCount: 0, expiredCount: 0, total: 0, lastScrapedAt: '', error: String(err) };
   }
 
   const scrapedAt = new Date().toISOString();
@@ -72,13 +73,28 @@ export async function searchJobs(params: SearchJobsParams = {}): Promise<SearchJ
   const jobs = apiJobs.map((j) => mapApiJob(j, scrapedAt));
   const total = extractTotal(raw) ?? jobs.length;
 
-  // Merge new jobs into cache; existing jobs (matched by ID) are preserved.
+  // Merge into cache:
+  // - New jobs are added.
+  // - Existing jobs are refreshed with the latest API data (title, description, deadline, pay, etc. can change).
+  // - Cached jobs not returned by this scan are marked expired so they don't surface in results.
   const cache = readJson<JobsCache>('jobs-cache.json', { lastScrapedAt: '', jobs: [] });
+  const freshById = new Map(jobs.map((j) => [j.id, j]));
   const existingIds = new Set(cache.jobs.map((j) => j.id));
-  const newJobs = jobs.filter((j) => !existingIds.has(j.id));
+
+  const mergedJobs = cache.jobs.map((cached) => {
+    const fresh = freshById.get(cached.id);
+    if (fresh) {
+      // Job still active — refresh all fields and mark as seen.
+      return { ...fresh, lastSeenAt: scrapedAt, expired: false };
+    }
+    // Job not returned this scan — mark expired but keep in cache for application history.
+    return { ...cached, expired: true };
+  });
+
+  const newJobs = jobs.filter((j) => !existingIds.has(j.id)).map((j) => ({ ...j, lastSeenAt: scrapedAt, expired: false }));
   const updatedCache: JobsCache = {
     lastScrapedAt: scrapedAt,
-    jobs: [...cache.jobs, ...newJobs],
+    jobs: [...mergedJobs, ...newJobs],
   };
   writeJson('jobs-cache.json', updatedCache);
 
@@ -89,7 +105,8 @@ export async function searchJobs(params: SearchJobsParams = {}): Promise<SearchJ
     timestamp: scrapedAt,
   });
 
-  return { jobs: updatedCache.jobs, newCount: newJobs.length, total, lastScrapedAt: scrapedAt };
+  const expiredCount = cache.jobs.filter((j) => !freshById.has(j.id) && !j.expired).length;
+  return { jobs: updatedCache.jobs.filter((j) => !j.expired), newCount: newJobs.length, expiredCount, total, lastScrapedAt: scrapedAt };
 }
 
 // Extracts the results array from the API response envelope.

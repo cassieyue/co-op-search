@@ -4,9 +4,11 @@
 import { readJson } from '../lib/storage.js';
 import type { Job, JobsCache } from '../types/index.js';
 
-export function getJobs(since?: string, query?: string): { jobs: Job[]; total: number; lastScrapedAt: string | null } {
+export function getJobs(since?: string, query?: string, includeExpired = false): { jobs: Job[]; total: number; lastScrapedAt: string | null } {
   const cache = readJson<JobsCache>('jobs-cache.json', { lastScrapedAt: '', jobs: [] });
-  let jobs = since ? cache.jobs.filter((j) => j.postedDate >= since) : cache.jobs;
+  // Exclude expired listings by default so students only see active jobs.
+  let jobs = cache.jobs.filter((j) => includeExpired || !j.expired);
+  if (since) jobs = jobs.filter((j) => j.postedDate >= since);
   if (query) {
     const q = query.toLowerCase();
     jobs = jobs.filter(
