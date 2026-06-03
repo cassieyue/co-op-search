@@ -4,7 +4,7 @@
 
 import { loadCredentials } from '../lib/crypto.js';
 import { readJson, writeJson, appendJsonArray } from '../lib/storage.js';
-import type { Job, JobsCache } from '../types/index.js';
+import type { JobSummary, JobDescriptionsStore, JobsCache } from '../types/index.js';
 
 const API_BASE = 'https://northeastern-csm.symplicity.com/api/v2/jobs';
 
@@ -17,7 +17,7 @@ export interface SearchJobsParams {
 }
 
 export interface SearchJobsResult {
-  jobs: Job[];
+  jobs: JobSummary[];
   newCount: number;
   expiredCount: number;
   total: number;
@@ -70,33 +70,47 @@ export async function searchJobs(params: SearchJobsParams = {}): Promise<SearchJ
   const scrapedAt = new Date().toISOString();
   // The Symplicity API wraps results in a 'results' key. Field names confirmed via DevTools inspection.
   const apiJobs = extractResults(raw);
-  const jobs = apiJobs.map((j) => mapApiJob(j, scrapedAt));
-  const total = extractTotal(raw) ?? jobs.length;
+  const { summaries, descriptions } = apiJobs.reduce<{ summaries: JobSummary[]; descriptions: Record<string, string> }>(
+    (acc, j) => {
+      const { summary, description } = mapApiJob(j, scrapedAt);
+      acc.summaries.push(summary);
+      acc.descriptions[summary.id] = description;
+      return acc;
+    },
+    { summaries: [], descriptions: {} }
+  );
+  const total = extractTotal(raw) ?? summaries.length;
 
-  // Merge into cache:
+  // Merge summaries into cache:
   // - New jobs are added.
-  // - Existing jobs are refreshed with the latest API data (title, description, deadline, pay, etc. can change).
-  // - Cached jobs not returned by this scan are marked expired so they don't surface in results.
+  // - Existing jobs are refreshed with the latest API data.
+  // - Jobs not returned this scan are marked expired.
   const cache = readJson<JobsCache>('jobs-cache.json', { lastScrapedAt: '', jobs: [] });
-  const freshById = new Map(jobs.map((j) => [j.id, j]));
+  const freshById = new Map(summaries.map((j) => [j.id, j]));
   const existingIds = new Set(cache.jobs.map((j) => j.id));
 
-  const mergedJobs = cache.jobs.map((cached) => {
+  const mergedSummaries = cache.jobs.map((cached) => {
     const fresh = freshById.get(cached.id);
     if (fresh) {
-      // Job still active — refresh all fields and mark as seen.
       return { ...fresh, lastSeenAt: scrapedAt, expired: false };
     }
-    // Job not returned this scan — mark expired but keep in cache for application history.
     return { ...cached, expired: true };
   });
 
-  const newJobs = jobs.filter((j) => !existingIds.has(j.id)).map((j) => ({ ...j, lastSeenAt: scrapedAt, expired: false }));
+  const newJobs = summaries
+    .filter((j) => !existingIds.has(j.id))
+    .map((j) => ({ ...j, lastSeenAt: scrapedAt, expired: false }));
+
   const updatedCache: JobsCache = {
     lastScrapedAt: scrapedAt,
-    jobs: [...mergedJobs, ...newJobs],
+    jobs: [...mergedSummaries, ...newJobs],
   };
   writeJson('jobs-cache.json', updatedCache);
+
+  // Merge descriptions into the separate descriptions store — only update entries for active jobs.
+  const existingDescriptions = readJson<JobDescriptionsStore>('jobs-descriptions.json', {});
+  const updatedDescriptions: JobDescriptionsStore = { ...existingDescriptions, ...descriptions };
+  writeJson('jobs-descriptions.json', updatedDescriptions);
 
   appendJsonArray('scrape-log.json', {
     event: 'search_success',
@@ -131,9 +145,9 @@ function extractTotal(raw: unknown): number | null {
   return null;
 }
 
-// Maps a raw Symplicity API job object to our Job type.
+// Maps a raw Symplicity API job object to a summary + description pair.
 // Field names verified via DevTools on /api/v2/jobs — update here if the API response shape changes.
-function mapApiJob(j: Record<string, unknown>, scrapedAt: string): Job {
+function mapApiJob(j: Record<string, unknown>, scrapedAt: string): { summary: JobSummary; description: string } {
   const id = String(j['job_id'] ?? j['id'] ?? '');
   const title = String(j['job_title'] ?? j['position'] ?? '');
   const company = String(j['name'] ?? '');
@@ -149,12 +163,10 @@ function mapApiJob(j: Record<string, unknown>, scrapedAt: string): Job {
   const isQualified = j['qualified'] != null && j['qualified'] !== 'Not Qualified' && j['qualified'] !== '';
   const workType = j['symp_remote_onsite'] ? String(j['symp_remote_onsite']) : undefined;
 
-  return {
+  const summary: JobSummary = {
     id,
     title,
     company,
-    description,
-    requirements: [],  // requirements are embedded in description; Claude extracts them at match time
     deadline,
     postedDate,
     nuworksUrl: `https://northeastern-csm.symplicity.com/students/app/jobs/detail/${id}`,
@@ -164,4 +176,6 @@ function mapApiJob(j: Record<string, unknown>, scrapedAt: string): Job {
     isQualified,
     workType,
   };
+
+  return { summary, description };
 }

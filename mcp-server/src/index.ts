@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { checkSession, importCredentials, loginNuworks } from './tools/session.js';
 import { searchJobs } from './tools/scraper.js';
 import { getProfile, saveProfile } from './tools/profile.js';
-import { getJobs } from './tools/jobs.js';
+import { getJobs, getJobDescription } from './tools/jobs.js';
 import { saveDocument } from './tools/documents.js';
 import { getApplications, saveApplication } from './tools/tracker.js';
 import { parseResumePdf } from './tools/pdf.js';
@@ -81,6 +81,16 @@ server.tool(
   },
   async ({ since, query }) => {
     const result = getJobs(since, query);
+    return { content: [{ type: 'text', text: JSON.stringify(result) }] };
+  }
+);
+
+server.tool(
+  'get_job_description',
+  'Return the full description for a single job by ID. Use before /apply or /prep to get the job requirements.',
+  { jobId: z.string().describe('The job ID from get_jobs results') },
+  async ({ jobId }) => {
+    const result = getJobDescription(jobId);
     return { content: [{ type: 'text', text: JSON.stringify(result) }] };
   }
 );

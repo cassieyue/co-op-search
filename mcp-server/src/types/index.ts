@@ -43,29 +43,32 @@ export interface Course {
   description: string;
 }
 
-export interface Job {
+// Lightweight job record — stored in jobs-cache.json. No description to keep the file small.
+export interface JobSummary {
   id: string;
   title: string;
   company: string;
-  description: string;
-  requirements: string[];
   deadline?: string;
   postedDate: string;
   nuworksUrl: string;
   scrapedAt: string;
-  // Fields from the Symplicity REST API (absent in older cached entries)
   location?: string;
   payRange?: string;
   isQualified?: boolean;
   workType?: string;
   // Lifecycle tracking — set by the scraper on each scan
-  lastSeenAt?: string;   // ISO timestamp of the most recent scan that returned this job
-  expired?: boolean;     // true if the job was not returned on the most recent scan
+  lastSeenAt?: string;
+  expired?: boolean;
+}
+
+// Full job description — stored separately in jobs-descriptions.json, keyed by job ID.
+export interface JobDescriptionsStore {
+  [id: string]: string;
 }
 
 export interface JobsCache {
   lastScrapedAt: string;
-  jobs: Job[];
+  jobs: JobSummary[];
 }
 
 export interface Application {
