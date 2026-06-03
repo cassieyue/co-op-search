@@ -4,10 +4,17 @@
 import { readJson } from '../lib/storage.js';
 import type { Job, JobsCache } from '../types/index.js';
 
-export function getJobs(since?: string): { jobs: Job[]; lastScrapedAt: string | null } {
+export function getJobs(since?: string, query?: string): { jobs: Job[]; total: number; lastScrapedAt: string | null } {
   const cache = readJson<JobsCache>('jobs-cache.json', { lastScrapedAt: '', jobs: [] });
-  const jobs = since
-    ? cache.jobs.filter((j) => j.postedDate >= since)
-    : cache.jobs;
-  return { jobs, lastScrapedAt: cache.lastScrapedAt || null };
+  let jobs = since ? cache.jobs.filter((j) => j.postedDate >= since) : cache.jobs;
+  if (query) {
+    const q = query.toLowerCase();
+    jobs = jobs.filter(
+      (j) =>
+        j.title.toLowerCase().includes(q) ||
+        j.company.toLowerCase().includes(q) ||
+        j.description.toLowerCase().includes(q)
+    );
+  }
+  return { jobs, total: jobs.length, lastScrapedAt: cache.lastScrapedAt || null };
 }

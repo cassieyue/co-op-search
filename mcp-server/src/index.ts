@@ -75,9 +75,12 @@ server.tool(
 server.tool(
   'get_jobs',
   'Return cached job listings from disk without triggering an API call',
-  { since: z.string().optional().describe('ISO 8601 date filter') },
-  async ({ since }) => {
-    const result = getJobs(since);
+  {
+    since: z.string().optional().describe('ISO 8601 date filter'),
+    query: z.string().optional().describe('Keyword filter — searches title, company, and description'),
+  },
+  async ({ since, query }) => {
+    const result = getJobs(since, query);
     return { content: [{ type: 'text', text: JSON.stringify(result) }] };
   }
 );
