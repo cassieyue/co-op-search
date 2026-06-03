@@ -124,6 +124,6 @@ Update this table as deliverables are completed — change status to **In progre
 
 | Area | Limitation | Recommendation |
 |------|-----------|----------------|
-| Job cache — stale postings | Cache never removes expired jobs or updates changed postings. A job that closed on NUworks stays in the cache indefinitely. Students could start an `/apply` workflow on a listing that no longer exists. | On each `/scan`, mark jobs no longer returned by the API as expired and refresh changed fields on existing ones. |
+| Job cache — stale postings | ~~Cache never removes expired jobs or updates changed postings.~~ Fixed (2026-06-03) — each `/scan` now refreshes active job fields and marks jobs no longer returned by NUworks as expired. Expired jobs are hidden from results but kept in the cache for application history. | — |
 | Job cache — storage format | Jobs are stored as a flat JSON file. The entire file is read into memory and rewritten on every operation. Gets slow as the cache grows; no indexing or partial reads. | Migrate to SQLite before Phase 2 — single local file, supports indexing and partial reads, no added infrastructure. |
 | Match scoring — not persisted | Scores are recalculated by Claude on every `/scan` and `/jobs` call across all cached jobs. Not a problem at current scale but becomes a bottleneck with hundreds of postings. | Consider caching scores alongside jobs once the storage format is upgraded. |
