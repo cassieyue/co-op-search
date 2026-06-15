@@ -63,3 +63,4 @@ The product ships in two phases:
 - Browser extension for NUworks overlay
 - Calendar integration for interview scheduling
 - Export application package (US-16)
+- **LLM Wiki knowledge layer** — build a persistent, compounding knowledge base on top of the job data. Rather than re-scoring raw postings on every query, maintain wiki pages per company (what they hire for, culture, past roles seen) and per role type (skill clusters, pay ranges, which companies post these). Grows richer across co-op cycles. See design reference: `~/projects/claude-references/llm-wiki-karpathy.md`. Not a replacement for the current matching system — a layer on top for interview prep context and cross-cycle memory.
