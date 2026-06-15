@@ -16,46 +16,88 @@ Display the current profile and accept updates conversationally.
    - **Links:** LinkedIn, website
    - **Project links:** list of saved GitHub/website URLs (if any)
 
-3. **On first use or when triggered for an update** (profile is empty, minimal, or user says "update my profile", "refresh profile", etc.). Also trigger this guided flow if `updatedAt` is more than 30 days ago — say: "Your profile hasn't been updated since [date]. Let's make sure it reflects your latest work."
+3. **Profile creation/update workflow** — triggered on first use, when profile is empty or minimal, when user says "update my profile" / "refresh profile", or when `updatedAt` is more than 30 days ago (say: "Your profile hasn't been updated since [date]. Let's make sure it reflects your latest work.").
 
-   a. **Ask about transcript:**
-      > "Do you have a transcript PDF? Drop it into `data/input/transcripts/` and I'll pull your full course list from it automatically."
-      - Wait for the user to confirm the file is in the folder, then run the transcript flow (step 4b).
-      - If they have no transcript, skip to step 3a2.
+   Run the four phases below **in order**. Complete each phase fully — including gap review and user confirmation — before moving to the next.
 
-   a2. **Ask about resumes:**
-      > "Do you have any resume PDFs? Drop them into `data/input/resumes/` and let me know when they're there — I'll parse all of them and synthesize the most complete version of your profile."
-      - Wait for the user to confirm files are in the folder, then run the multi-resume synthesis flow (step 4).
-      - If they have no PDFs, proceed to ask about projects.
+   ---
 
-   b. **Ask about project work:**
-      > "Do you have any project files — slide decks, reports, or write-ups from class or work projects? Drop them into `data/input/projects/` and I'll extract project entries from each one."
-      - Wait for the user to confirm files are in the folder, then run the project files flow (step 5).
-      - If they have no files, offer to add projects manually ("Tell me about a project and I'll add it").
+   ### Phase 1 — Experiences
 
-   b2. **Ask about course syllabi:**
-      > "Do you have any course syllabi? Drop them into `data/input/courses/` and I'll extract course names, topics, and tools to update your coursework list and suggest new skills."
-      - Wait for the user to confirm files are in the folder, then run the course files flow (step 5b).
-      - If they have no syllabi, offer to add courses manually ("Tell me the course name and topics and I'll add it").
+   **Collect:**
+   > "Do you have any resume PDFs? Drop them into `data/input/resumes/` and I'll parse all of them and synthesize the most complete version of your experience."
+   - If yes: run the multi-resume synthesis flow (step 4). Save confirmed experiences.
+   - If no: ask the user to describe each role conversationally and add entries manually.
 
-   c. **Ask about GitHub repos and project websites:**
-      - If `profile.projectLinks` already has saved URLs, display them first:
-        > "I have these project links saved:
-        >   1. [label] — [url]
-        >   2. ...
-        > Do you want to add, remove, or update any before I re-fetch them? Or just press Enter to continue."
-      - If no saved links, ask:
-        > "Do you have any GitHub repos or project websites you'd like me to read? Paste any URLs (one per line) and I'll pull project details from each one."
-      - Accept additions, removals, or updates from the user. Save the final URL list to `projectLinks` via `save_profile` before fetching.
-      - Then run the GitHub/URL links flow (step 6).
-      - If the user has no URLs, skip to step 3d.
+   **Gap check — review every experience entry and flag:**
+   - Any role missing a start or end date → "The [Title at Company] entry is missing a [start/end] date — can you fill that in?"
+   - Any role with 0–1 bullets → "This role has very little detail. Can you add 1–2 bullets describing what you did and the impact?"
+   - Any bullet with no measurable outcome or result → flag softly: "Consider adding a result to this bullet — e.g. what improved, by how much, or for how many people."
+   - Timeline gaps of 3+ months between consecutive roles → "There's a gap between [end] and [start] — were you in school, on co-op, or doing something else I should capture?"
+   - Confirm that any role without an end date is still current.
 
-   d. **Suggest skills from profile data:**
-      - Run the skill suggestion flow (step 9) automatically after all sources are processed.
-      - Present suggested skills and ask the user to approve before saving.
+   Resolve all flagged gaps (or let the user skip) before proceeding to Phase 2.
 
-   e. After all sources are processed (or skipped), show the full synthesized profile and ask:
-      > "Does everything look right? You can correct any field before I save."
+   ---
+
+   ### Phase 2 — Projects
+
+   **Collect from files:**
+   > "Do you have any project files — slide decks, reports, or write-ups? Drop them into `data/input/projects/` and I'll extract project entries."
+   - If yes: run the project files flow (step 5). Save confirmed projects.
+   - If no: offer manual entry ("Tell me about a project and I'll add it").
+
+   **Collect from GitHub / URLs:**
+   - If `profile.projectLinks` already has saved URLs, show them:
+     > "I have these project links saved: [list]. Want to add, remove, or update any before I re-fetch them?"
+   - If no saved links, ask:
+     > "Do you have any GitHub repos or project websites? Paste URLs and I'll pull project details from each one."
+   - Save the final URL list to `projectLinks` via `save_profile`, then run the GitHub/URL links flow (step 6).
+
+   **Gap check — review every project entry and flag:**
+   - Any project missing a tech stack → "What tools or technologies did you use for [project]?"
+   - Any project with 0–1 bullets → "Can you add more detail — what did you build and what was the outcome?"
+   - Any project missing a start date → "When did you work on [project]?"
+   - Any experience bullet that references a specific deliverable or tool that could be its own project → "Your [role] bullet mentions [X] — would that make a good standalone project entry?"
+
+   Resolve all flagged gaps (or let the user skip) before proceeding to Phase 3.
+
+   ---
+
+   ### Phase 3 — Coursework
+
+   **Collect from transcript:**
+   > "Do you have a transcript PDF? Drop it into `data/input/transcripts/` and I'll pull your full course list automatically."
+   - If yes: run the transcript flow (step 4b). Save confirmed courses.
+   - If no: ask the user to list courses manually.
+
+   **Collect from syllabi (optional depth):**
+   > "Do you have syllabi for any of your courses? Drop them into `data/input/courses/` and I'll extract topics and tools from each one — this helps surface more specific skills."
+   - If yes: run the course files flow (step 5b). Merge enriched course entries and surface any new skills found.
+   - If no: continue to gap check.
+
+   **Gap check — review coursework and flag:**
+   - Courses that are bare names with no topic detail → "These [N] courses have no topic detail: [list]. Drop syllabi into `data/input/courses/` to enrich them, or tell me what topics they covered."
+   - Ask: "Are there any courses currently in progress you'd like to add?"
+   - Any course referenced in an experience or project bullet that isn't in the coursework list → "Your [experience/project] mentions [X] — should that be in your coursework?"
+
+   Resolve all flagged gaps (or let the user skip) before proceeding to Phase 4.
+
+   ---
+
+   ### Phase 4 — Skills (automated)
+
+   Run the skill suggestion flow (step 9) automatically — no manual input needed at this stage.
+   - Extract candidate skills from all experiences, projects, and coursework gathered in Phases 1–3.
+   - Apply the citation guardrail: every suggestion must trace to a specific bullet, tech stack entry, or course description.
+   - Present suggestions grouped by category with inline citations.
+   - Ask: "Want me to add all of these, or select specific ones?"
+   - After approval, call `save_profile` with the merged skills array.
+
+   ---
+
+   **Final step:** Show the completed profile in full and ask:
+   > "Does everything look right? You can correct any field before we finish."
 
 4b. **Transcript flow:** If the user says "use my transcript", "parse my transcript", or similar — or triggered from step 3a:
    - List all `.pdf` files in `data/input/transcripts/`
