@@ -141,6 +141,11 @@ server.tool(
     linkedinUrl: z.string().optional(),
     websiteUrl: z.string().optional(),
     resumePath: z.string().optional(),
+    projectLinks: z.array(z.object({
+      url: z.string(),
+      label: z.string().optional(),
+      addedAt: z.string(),
+    })).optional(),
   },
   async (update) => {
     const result = saveProfile(update);
