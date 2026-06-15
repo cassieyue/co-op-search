@@ -2,7 +2,7 @@
 
 **Project**: Co-op Search
 **Status**: In progress
-**Last updated**: 2026-05-23
+**Last updated**: 2026-06-15
 
 ---
 
@@ -21,18 +21,22 @@ The product ships in two phases:
 
 **Definition of done:** A student can run a slash command in Claude, see ranked NUworks listings, generate a tailored resume and cover letter, submit an application, and access interview prep — all without leaving Claude.
 
-| Feature                                                   | Priority | User Stories |
-| --------------------------------------------------------- | -------- | ------------ |
-| NUworks MCP scraper (Playwright, every 2–3 days)          | P0       | US-02        |
-| Student profile setup (onboarding + resume parse)         | P0       | US-01        |
-| Personalized job matching (scored, with reasons)          | P0       | US-03        |
-| AI resume tailoring (Claude generates, user edits)        | P0       | US-04        |
-| AI cover letter generation                                | P0       | US-05        |
-| Application tracker (title, company, date, status, notes) | P1       | US-07        |
-| Interview prep: AI question generation                    | P1       | US-10        |
-| Interview prep: answer coaching (STAR feedback)           | P1       | US-11        |
-| Interview prep: company research brief                    | P1       | US-12        |
-| Interview prep: mock interview mode                       | P1       | US-13        |
+| Feature                                                   | Priority | Status       | User Stories |
+| --------------------------------------------------------- | -------- | ------------ | ------------ |
+| NUworks MCP scraper (Playwright, every 2–3 days)          | P0       | Done         | US-02        |
+| Student profile setup — resume parse + onboarding        | P0       | Done         | US-01        |
+| Student profile — multi-resume synthesis                  | P0       | Done         | US-01        |
+| Student profile — project file ingestion (PDFs)          | P0       | Done         | US-01        |
+| Student profile — GitHub/website URL ingestion           | P0       | Done         | US-01        |
+| Student profile — stale profile reminders                | P0       | Done         | US-01        |
+| Personalized job matching (scored, with reasons)          | P0       | Done         | US-03        |
+| AI resume tailoring (Claude generates, user edits)        | P0       | Done         | US-04        |
+| AI cover letter generation                                | P0       | Done         | US-05        |
+| Application tracker (title, company, date, status, notes) | P1       | Not started  | US-07        |
+| Interview prep: AI question generation                    | P1       | Not started  | US-10        |
+| Interview prep: answer coaching (STAR feedback)           | P1       | Not started  | US-11        |
+| Interview prep: company research brief                    | P1       | Not started  | US-12        |
+| Interview prep: mock interview mode                       | P1       | Not started  | US-13        |
 
 ---
 
