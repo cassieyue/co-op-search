@@ -16,6 +16,7 @@ export interface Profile {
   linkedinUrl?: string;
   websiteUrl?: string;
   resumePath?: string;
+  projectLinks?: ProjectLink[];
   updatedAt: string;
 }
 
@@ -35,6 +36,12 @@ export interface Project {
   techStack: string[];
   bullets: string[];
   url?: string;
+}
+
+export interface ProjectLink {
+  url: string;
+  label?: string;   // human-friendly name, e.g. "MapMyDays GitHub"
+  addedAt: string;  // ISO date string
 }
 
 export interface Course {

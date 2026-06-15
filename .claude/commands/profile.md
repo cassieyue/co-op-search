@@ -14,8 +14,9 @@ Display the current profile and accept updates conversationally.
    - **Coursework:** list of course names
    - **Interests:** comma-separated list
    - **Links:** LinkedIn, website
+   - **Project links:** list of saved GitHub/website URLs (if any)
 
-3. **On first use or when triggered for an update** (profile is empty, minimal, or user says "update my profile", "refresh profile", etc.):
+3. **On first use or when triggered for an update** (profile is empty, minimal, or user says "update my profile", "refresh profile", etc.). Also trigger this guided flow if `updatedAt` is more than 30 days ago — say: "Your profile hasn't been updated since [date]. Let's make sure it reflects your latest work."
 
    a. **Ask about resumes:**
       > "Do you have any resume PDFs? Drop them into `data/input/resumes/` and let me know when they're there — I'll parse all of them and synthesize the most complete version of your profile."
@@ -27,7 +28,19 @@ Display the current profile and accept updates conversationally.
       - Wait for the user to confirm files are in the folder, then run the project files flow (step 5).
       - If they have no files, offer to add projects manually ("Tell me about a project and I'll add it").
 
-   c. After both folders are processed (or skipped), show the full synthesized profile and ask:
+   c. **Ask about GitHub repos and project websites:**
+      - If `profile.projectLinks` already has saved URLs, display them first:
+        > "I have these project links saved:
+        >   1. [label] — [url]
+        >   2. ...
+        > Do you want to add, remove, or update any before I re-fetch them? Or just press Enter to continue."
+      - If no saved links, ask:
+        > "Do you have any GitHub repos or project websites you'd like me to read? Paste any URLs (one per line) and I'll pull project details from each one."
+      - Accept additions, removals, or updates from the user. Save the final URL list to `projectLinks` via `save_profile` before fetching.
+      - Then run the GitHub/URL links flow (step 6).
+      - If the user has no URLs, skip to step 3d.
+
+   d. After all sources are processed (or skipped), show the full synthesized profile and ask:
       > "Does everything look right? You can correct any field before I save."
 
 4. **Multi-resume synthesis flow:** If the user says "use all my resumes", "use all files", or similar — or triggered from step 3a:
@@ -51,16 +64,31 @@ Display the current profile and accept updates conversationally.
    - Present the extracted projects grouped by new vs. already in profile
    - After confirmation, call `save_profile` with the merged projects array (existing + new, ordered by date descending)
 
-6. **Single PDF flow:** If the user provides a file path ending in `.pdf`:
+6. **GitHub/URL links flow:** If the user provides GitHub or website URLs — or triggered from step 3c:
+   - For each URL in `profile.projectLinks` (or URLs just provided by the user):
+     - Fetch the page using WebFetch
+     - Extract: project name, description, tech stack, key accomplishments or features, dates if visible
+     - Map to a `Project` entry with `id`, `name`, `description`, `techStack`, `bullets`, and `url` set to the source URL
+   - De-duplicate extracted projects against existing profile projects (match by name similarity)
+   - Present new and updated projects grouped clearly:
+     ```
+     New projects found:
+     • MapMyDays (github.com/...) — React Native travel app, 3 bullets
+     Already in profile (skipped):
+     • EcoSip — matched by name
+     ```
+   - After confirmation, call `save_profile` with the merged projects array
+
+7. **Single PDF flow:** If the user provides a file path ending in `.pdf`:
    - Call `parse_resume_pdf` with the path
    - If `error` is returned, ask the user to paste their resume text directly
    - If successful, show `suggestedProfile` fields and the `rawText` summary
    - Ask: "Should I update your profile with these details? You can correct anything before I save."
    - After confirmation, call `save_profile` with the approved fields
 
-7. **Manual update flow:** Accept field updates conversationally.
+8. **Manual update flow:** Accept field updates conversationally.
    - "Add Python and SQL to my skills" → update `skills` array
    - "I worked at Keolis from Jan 2025 to May 2025 as a Digital Solutions Co-op" → add an Experience entry
    - After each confirmed change, call `save_profile` with the updated fields
 
-8. Confirm each save: "Profile updated." Show the changed fields.
+9. Confirm each save: "Profile updated." Show the changed fields.

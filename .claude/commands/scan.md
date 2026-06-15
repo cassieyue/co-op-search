@@ -15,6 +15,8 @@ Fetch fresh job listings from the NUworks API and present a ranked list matched 
    - If result contains any other error, show it to the user and stop.
 
 3. Call `get_profile`.
+   - Check `profile.updatedAt`. If it is empty or more than 30 days before today, show this notice before continuing:
+     > "Heads up — your profile was last updated on [date] ([N] days ago). Run `/profile` to add recent experiences and projects so your match scores stay accurate."
 
 4. Score every job against the profile in your context window. Score 0–100 across:
    - Major alignment (does the role fit the student's field?)
