@@ -28,6 +28,11 @@ Display the current profile and accept updates conversationally.
       - Wait for the user to confirm files are in the folder, then run the project files flow (step 5).
       - If they have no files, offer to add projects manually ("Tell me about a project and I'll add it").
 
+   b2. **Ask about course syllabi:**
+      > "Do you have any course syllabi? Drop them into `data/input/courses/` and I'll extract course names, topics, and tools to update your coursework list and suggest new skills."
+      - Wait for the user to confirm files are in the folder, then run the course files flow (step 5b).
+      - If they have no syllabi, offer to add courses manually ("Tell me the course name and topics and I'll add it").
+
    c. **Ask about GitHub repos and project websites:**
       - If `profile.projectLinks` already has saved URLs, display them first:
         > "I have these project links saved:
@@ -67,6 +72,29 @@ Display the current profile and accept updates conversationally.
    - De-duplicate against existing profile projects (match by name similarity)
    - Present the extracted projects grouped by new vs. already in profile
    - After confirmation, call `save_profile` with the merged projects array (existing + new, ordered by date descending)
+
+5b. **Course files flow:** If the user says "use my syllabi", "parse my course files", "update coursework from syllabi", or similar — or triggered from step 3b2:
+   - List all `.pdf` files in `data/input/courses/`
+   - Call `parse_resume_pdf` on all of them in parallel
+   - Discard any that return empty `rawText`
+   - For each file, extract only the following — ignore grading policies, schedules, office hours, and administrative content:
+     - **Course name and number**
+     - **Course description** (1–2 sentence summary)
+     - **Key topics** (from weekly schedule, modules, or learning outcomes — pull the substantive subject matter)
+     - **Tools and software** explicitly mentioned (e.g., Python, Excel, Figma, Tableau, R)
+     - **Skills demonstrated** — infer only from topics and tools listed in the syllabus, not from the course title alone; apply the same citation guardrail as step 9 (every skill must be traceable to a specific syllabus section)
+   - Format each course as: `"Course Name (Topic 1, Topic 2, Tool 1)"` — matching the existing coursework style in the profile
+   - De-duplicate against existing `profile.coursework` entries (match by course name similarity)
+   - Present extracted courses grouped as new vs. already in profile:
+     ```
+     New courses found:
+     • MKTG 3150 — Brand Management (brand equity, positioning, consumer behavior)
+     Already in profile (skipped):
+     • Financial Accounting and Reporting — matched by name
+     ```
+   - After confirmation, call `save_profile` with:
+     - The merged `coursework` array (existing + new, formatted consistently)
+     - Any new skills surfaced from the syllabi (present these separately using the skill suggestion format from step 9, with citations pointing to the specific syllabus section)
 
 6. **GitHub/URL links flow:** If the user provides GitHub or website URLs — or triggered from step 3c:
    - For each URL in `profile.projectLinks` (or URLs just provided by the user):
