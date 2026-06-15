@@ -40,7 +40,11 @@ Display the current profile and accept updates conversationally.
       - Then run the GitHub/URL links flow (step 6).
       - If the user has no URLs, skip to step 3d.
 
-   d. After all sources are processed (or skipped), show the full synthesized profile and ask:
+   d. **Suggest skills from profile data:**
+      - Run the skill suggestion flow (step 9) automatically after all sources are processed.
+      - Present suggested skills and ask the user to approve before saving.
+
+   e. After all sources are processed (or skipped), show the full synthesized profile and ask:
       > "Does everything look right? You can correct any field before I save."
 
 4. **Multi-resume synthesis flow:** If the user says "use all my resumes", "use all files", or similar — or triggered from step 3a:
@@ -91,4 +95,36 @@ Display the current profile and accept updates conversationally.
    - "I worked at Keolis from Jan 2025 to May 2025 as a Digital Solutions Co-op" → add an Experience entry
    - After each confirmed change, call `save_profile` with the updated fields
 
-9. Confirm each save: "Profile updated." Show the changed fields.
+9. **Skill suggestion flow:** Triggered when the user says "suggest skills", "what skills should I add", "generate skills from my profile", or automatically from step 3d.
+
+   **Algorithm — extract candidate skills from three sources:**
+   - **Experiences:** For each role, read every bullet. Extract skills explicitly demonstrated (tools used, methods applied, outcomes achieved). Do not infer from job title alone.
+   - **Projects:** For each project, read the bullets and `techStack` array. Extract skills explicitly mentioned or demonstrated.
+   - **Coursework:** For each course, extract the skills taught based on the course description (e.g., "Financial Management (DCF, NPV Modeling)" → Financial Modeling, DCF, NPV).
+
+   **Guardrail — citation required:**
+   Every suggested skill must have a citation: a specific bullet, `techStack` entry, or course description from the profile that directly demonstrates it. The citation must be a verbatim quote or paraphrase of actual profile text — not an inference from a job title, company name, or vague association.
+
+   Reject a skill if:
+   - The only support is the job title or company name (e.g., do not suggest "Leadership" just because someone held a "Manager" title with no supporting bullet).
+   - The connection requires assuming knowledge not shown in the profile (e.g., do not suggest "Java" because someone worked at a tech company).
+   - The skill is already in `profile.skills`.
+
+   **Presentation format:**
+   Group by category (Finance & Analysis, Strategy, Research & UX, Data & Technical, Leadership). For each suggestion show the skill name and its citation inline:
+
+   ```
+   Finance & Analysis
+   • Financial Modeling (DCF, NPV) — [Coursework] "Financial Management (DCF, NPV Modeling)"
+   • Ratio Analysis — [Project: Apple vs. Microsoft] "all five ratio categories: profitability, turnover, liquidity, solvency, and market ratios"
+
+   Strategy
+   • Go-to-Market Strategy — [Project: Bandit] "Developed go-to-market strategy targeting 2–2.5M US premium runners"
+   ```
+
+   After presenting, ask:
+   > "Want me to add all of these, or select specific ones?"
+
+   Accept: "add all", "add 1, 3, 5", "skip Finance ones", or explicit skill names. Then call `save_profile` with the merged skills array (existing + approved suggestions).
+
+10. Confirm each save: "Profile updated." Show the changed fields.
