@@ -15,10 +15,22 @@ Display the current profile and accept updates conversationally.
    - **Interests:** comma-separated list
    - **Links:** LinkedIn, website
 
-3. On first use (profile is empty or minimal), show this notice:
-   > "A complete profile gives you better job matches and stronger AI-generated resumes. Drop resume PDFs into `data/input/resumes/` and project files into `data/input/projects/`, then I'll synthesize from all of them. Or provide a single file path, or fill in details manually."
+3. **On first use or when triggered for an update** (profile is empty, minimal, or user says "update my profile", "refresh profile", etc.):
 
-4. **Multi-resume synthesis flow:** If the user says "use all my resumes", "use all files", or similar:
+   a. **Ask about resumes:**
+      > "Do you have any resume PDFs? Drop them into `data/input/resumes/` and let me know when they're there — I'll parse all of them and synthesize the most complete version of your profile."
+      - Wait for the user to confirm files are in the folder, then run the multi-resume synthesis flow (step 4).
+      - If they have no PDFs, proceed to ask about projects.
+
+   b. **Ask about project work:**
+      > "Do you have any project files — slide decks, reports, or write-ups from class or work projects? Drop them into `data/input/projects/` and I'll extract project entries from each one."
+      - Wait for the user to confirm files are in the folder, then run the project files flow (step 5).
+      - If they have no files, offer to add projects manually ("Tell me about a project and I'll add it").
+
+   c. After both folders are processed (or skipped), show the full synthesized profile and ask:
+      > "Does everything look right? You can correct any field before I save."
+
+4. **Multi-resume synthesis flow:** If the user says "use all my resumes", "use all files", or similar — or triggered from step 3a:
    - List all `.pdf` files in `data/input/resumes/`
    - Call `parse_resume_pdf` on all of them in parallel
    - Discard any that return empty `rawText`
@@ -30,7 +42,7 @@ Display the current profile and accept updates conversationally.
    - Present the synthesized profile for review before saving
    - After confirmation, call `save_profile` with the approved fields
 
-5. **Project files flow:** If the user says "use my project files", "review my projects", "update projects from files", or similar — or as part of a full profile build:
+5. **Project files flow:** If the user says "use my project files", "review my projects", "update projects from files", or similar — or triggered from step 3b:
    - List all `.pdf` files in `data/input/projects/`
    - Call `parse_resume_pdf` on all of them in parallel
    - Discard any that return empty `rawText`
