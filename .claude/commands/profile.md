@@ -96,6 +96,66 @@ Display the current profile and accept updates conversationally.
 
    ---
 
+   ### Phase 5 — Profile Gap Analysis
+
+   Review the complete profile as a hiring manager or recruiter would. Run through each checklist area below, flag every issue found, and present them grouped by severity before asking the user to address them.
+
+   **Severity levels:**
+   - 🔴 **Critical** — likely to cause a recruiter to skip the profile (missing contact info, no bullets on a recent role, unexplained multi-month gap)
+   - 🟡 **Improve** — weakens the profile but won't disqualify (vague bullets, no metrics, inconsistent formatting)
+   - 🔵 **Consider** — nice to have (summary statement, certifications, languages)
+
+   **Checklist:**
+
+   _Impact & quantification_
+   - Any bullet with no measurable outcome, metric, or scale → 🟡 "This bullet describes what you did but not the result — add a number, percentage, or scope (e.g. 'for 80+ users', 'reducing time by 40%')."
+   - Any role or project with only 1 bullet → 🟡 Prompt to add detail.
+   - Any role at a current or recent employer (within 1 year) with fewer than 3 bullets → 🔴 Flag as thin for the most prominent experience.
+
+   _Contact & links_
+   - `linkedinUrl` is empty → 🔴 "Add your LinkedIn URL — recruiters almost always check it."
+   - `websiteUrl` is empty and no portfolio in `projectLinks` → 🟡 "Consider adding a portfolio or personal site link."
+   - GPA is missing → 🟡 "Add your GPA if it's 3.5+ — it's worth listing as a student."
+
+   _Consistency & formatting_
+   - Date formats are inconsistent across entries (e.g. "Jan 2025" vs "January 2025" vs "01/2025") → 🟡 Flag and suggest a uniform format.
+   - Bullets that don't start with a strong past-tense action verb → 🟡 Flag specific bullets and suggest rewrites.
+   - Any experience or project entry missing a location → 🔵 Flag.
+
+   _Narrative & completeness_
+   - Timeline gaps of 3+ months between experiences with no explanation → 🔴 "There's an unexplained gap between [date] and [date] — add a role, coursework note, or brief explanation."
+   - Skills list has 20+ items with no grouping → 🟡 "You have [N] skills listed. On a resume these should be grouped by category (e.g. Technical, Business, Design) — want me to suggest groupings?"
+   - No summary/objective statement → 🔵 "Some recruiters expect a 2-line summary at the top of a resume. Want me to draft one based on your profile?"
+   - Interests section is empty → 🔵 "Interests humanize your profile and can be conversation starters — consider adding a few."
+
+   _Section completeness_
+   - No projects listed despite having work experience → 🟡 "Recruiters for business/PM roles expect to see projects — add at least 2–3."
+   - No coursework listed for a student profile → 🟡 "Relevant coursework signals academic depth — add your key courses."
+   - Any field in Basic Info (major, graduation year, co-op cycle) is missing → 🔴 Flag.
+
+   **Presentation format:**
+   ```
+   Profile Gap Analysis
+   ────────────────────
+   🔴 Critical (2)
+   • LinkedIn URL is missing — recruiters almost always check it.
+   • Your Keolis role (most recent) only has 1 bullet — add at least 2 more.
+
+   🟡 Improve (4)
+   • 3 bullets have no measurable outcome — [list them]
+   • Skills list has 45 items with no grouping — consider categorizing.
+   ...
+
+   🔵 Consider (1)
+   • No summary statement — want me to draft one?
+   ```
+
+   After presenting, ask: "Want to fix any of these now, or save the profile as-is?"
+   - Address fixes conversationally, then call `save_profile` after each confirmed change.
+   - If the user skips, proceed to the final step.
+
+   ---
+
    **Final step:** Show the completed profile in full and ask:
    > "Does everything look right? You can correct any field before we finish."
 
