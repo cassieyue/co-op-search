@@ -18,7 +18,12 @@ Display the current profile and accept updates conversationally.
 
 3. **On first use or when triggered for an update** (profile is empty, minimal, or user says "update my profile", "refresh profile", etc.). Also trigger this guided flow if `updatedAt` is more than 30 days ago — say: "Your profile hasn't been updated since [date]. Let's make sure it reflects your latest work."
 
-   a. **Ask about resumes:**
+   a. **Ask about transcript:**
+      > "Do you have a transcript PDF? Drop it into `data/input/transcripts/` and I'll pull your full course list from it automatically."
+      - Wait for the user to confirm the file is in the folder, then run the transcript flow (step 4b).
+      - If they have no transcript, skip to step 3a2.
+
+   a2. **Ask about resumes:**
       > "Do you have any resume PDFs? Drop them into `data/input/resumes/` and let me know when they're there — I'll parse all of them and synthesize the most complete version of your profile."
       - Wait for the user to confirm files are in the folder, then run the multi-resume synthesis flow (step 4).
       - If they have no PDFs, proceed to ask about projects.
@@ -51,6 +56,24 @@ Display the current profile and accept updates conversationally.
 
    e. After all sources are processed (or skipped), show the full synthesized profile and ask:
       > "Does everything look right? You can correct any field before I save."
+
+4b. **Transcript flow:** If the user says "use my transcript", "parse my transcript", or similar — or triggered from step 3a:
+   - List all `.pdf` files in `data/input/transcripts/`
+   - Call `parse_resume_pdf` on the most recent one (transcripts supersede each other; if multiple, use the one with the latest filename or ask the user which to use)
+   - From the raw text, extract the course table — scan for rows containing course code, course name, credits, and grade. Ignore administrative headers, GPA summaries, transfer credit blocks, and in-progress/withdrawn entries.
+   - For each completed course row, format as: `"Course Name (DEPT 1234)"` — include the course code so future syllabi can be matched by code
+   - De-duplicate against existing `profile.coursework` entries (match by course name or code)
+   - Present extracted courses grouped as new vs. already in profile:
+     ```
+     New courses found (12):
+     • FINA 2201 — Corporate Finance
+     • MKTG 3150 — Brand Management
+     • ...
+     Already in profile (skipped):
+     • Financial Accounting and Reporting — matched by name
+     ```
+   - After confirmation, call `save_profile` with the merged `coursework` array
+   - Then say: "I've added your courses from the transcript. Drop syllabi into `data/input/courses/` for any courses you want me to extract detailed topics and skills from."
 
 4. **Multi-resume synthesis flow:** If the user says "use all my resumes", "use all files", or similar — or triggered from step 3a:
    - List all `.pdf` files in `data/input/resumes/`
