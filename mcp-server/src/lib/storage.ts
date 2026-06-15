@@ -8,10 +8,14 @@ import path from 'path';
 // Resolve data/ relative to the project root (two levels up from mcp-server/src/lib/)
 const DATA_DIR = path.resolve(new URL('../../..', import.meta.url).pathname, 'data');
 const DOCUMENTS_DIR = path.join(DATA_DIR, 'documents');
+const INPUT_RESUMES_DIR = path.join(DATA_DIR, 'input', 'resumes');
+const INPUT_PROJECTS_DIR = path.join(DATA_DIR, 'input', 'projects');
 
 function ensureDataDirs(): void {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.mkdirSync(DOCUMENTS_DIR, { recursive: true });
+  fs.mkdirSync(INPUT_RESUMES_DIR, { recursive: true });
+  fs.mkdirSync(INPUT_PROJECTS_DIR, { recursive: true });
 }
 
 export function readJson<T>(filename: string, defaultValue: T): T {
@@ -38,4 +42,4 @@ export function appendJsonArray<T>(filename: string, record: T): void {
   writeJson(filename, existing);
 }
 
-export { DATA_DIR, DOCUMENTS_DIR };
+export { DATA_DIR, DOCUMENTS_DIR, INPUT_RESUMES_DIR, INPUT_PROJECTS_DIR };
