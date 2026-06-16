@@ -53,7 +53,7 @@ export function saveJobScores(scores: JobScore[]): { updated: number } {
     const s = scoreMap.get(job.id);
     if (!s) return job;
     updated++;
-    return { ...job, matchScore: s.score, matchReasons: s.reasons };
+    return { ...job, matchScore: s.score, matchReasons: s.reasons, scoredAt: new Date().toISOString() };
   });
   writeJson('jobs-cache.json', cache);
   return { updated };
@@ -63,6 +63,6 @@ export function saveJobScores(scores: JobScore[]): { updated: number } {
 // so stale scores don't persist after the student updates their skills or experience.
 export function clearJobScores(): void {
   const cache = readJson<JobsCache>('jobs-cache.json', { lastScrapedAt: '', jobs: [] });
-  cache.jobs = cache.jobs.map(({ matchScore: _, matchReasons: __, ...rest }) => rest);
+  cache.jobs = cache.jobs.map(({ matchScore: _, matchReasons: __, scoredAt: ___, ...rest }) => rest);
   writeJson('jobs-cache.json', cache);
 }
