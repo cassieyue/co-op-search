@@ -18,16 +18,41 @@ Display the current profile and accept updates conversationally.
 
 3. **Profile creation/update workflow** — triggered on first use, when profile is empty or minimal, when user says "update my profile" / "refresh profile", or when `updatedAt` is more than 30 days ago (say: "Your profile hasn't been updated since [date]. Let's make sure it reflects your latest work.").
 
-   Run the four phases below **in order**. Complete each phase fully — including gap review and user confirmation — before moving to the next.
+   Run the eight phases below **in order**. Complete each phase fully — including gap review and user confirmation — before moving to the next.
+
+   ---
+
+   ### Phase 0 — Existing Resume
+
+   Always start here. A resume is the fastest way to pre-populate experiences,
+   projects, skills, and coursework in one step.
+
+   > "Do you have an existing resume? Drop your PDF(s) into `data/input/resumes/`
+   > and I'll parse them and use them as the starting point for your profile."
+
+   - If yes: run the multi-resume synthesis flow (step 4). This pre-populates
+     experiences, projects, skills, and coursework from the resume. Save all
+     confirmed fields before proceeding.
+   - If no resume: say "No problem — we'll build your profile from scratch."
+     Proceed to Phase 1 for manual experience entry.
+
+   Either way, proceed to Phase 1 after this step.
 
    ---
 
    ### Phase 1 — Experiences
 
-   **Collect:**
-   > "Do you have any resume PDFs? Drop them into `data/input/resumes/` and I'll parse all of them and synthesize the most complete version of your experience."
-   - If yes: run the multi-resume synthesis flow (step 4). Save confirmed experiences.
-   - If no: ask the user to describe each role conversationally and add entries manually.
+   **If Phase 0 parsed a resume:**
+   - Show the extracted experience entries and ask: "Here's what I pulled from
+     your resume — does this look complete? Are there any roles missing?"
+   - Allow the user to add, edit, or remove entries before the gap check.
+
+   **If Phase 0 was skipped (no resume):**
+   - Walk through each role conversationally:
+     > "Let's add your work experience. Tell me about each role — the company,
+     > your title, the dates, and what you did. Start with your most recent role."
+   - Prompt for: company name, title, location, start/end dates, and 2–4 bullets.
+   - Repeat until the user has no more roles to add.
 
    **Gap check — review every experience entry and flag:**
    - Any role missing a start or end date → "The [Title at Company] entry is missing a [start/end] date — can you fill that in?"
@@ -96,7 +121,31 @@ Display the current profile and accept updates conversationally.
 
    ---
 
-   ### Phase 5 — Profile Gap Analysis
+   ### Phase 5 — Contact & Credentials
+
+   Collect three fields that don't belong in experiences, projects, or skills but appear on every resume.
+
+   **Phone number:**
+   > "What's the best phone number to put on your resume?"
+   - Save to `phone` via `save_profile`. If already set, show it and ask: "Still correct?"
+
+   **Awards & honors:**
+   > "Do you have any awards or honors to add — Dean's List, scholarships, competition wins, or recognition from a professor or employer?"
+   - If awards are already saved, show them first and ask: "Anything to add or remove?"
+   - Collect as a flat list of strings (e.g., "Dean's List — Northeastern, Fall 2024", "Moonshot Award — Project Invent, May 2024").
+   - Save to `awards` via `save_profile`.
+
+   **Certifications:**
+   > "Any certifications or online courses to list? (e.g., Coursera, Google, LinkedIn Learning, AWS)"
+   - Pre-suggest any Coursera courses found in resume text during Phase 0, formatted as "Course Name — Platform (Year if known)".
+   - If certifications are already saved, show them first and ask: "Anything to add or remove?"
+   - Save to `certifications` via `save_profile`.
+
+   Resolve all items (or let the user skip each) before proceeding to Phase 6.
+
+   ---
+
+   ### Phase 6 — Profile Gap Analysis
 
    Review the complete profile as a hiring manager or recruiter would. Run through each checklist area below, flag every issue found, and present them grouped by severity before asking the user to address them.
 
@@ -113,6 +162,7 @@ Display the current profile and accept updates conversationally.
    - Any role at a current or recent employer (within 1 year) with fewer than 3 bullets → 🔴 Flag as thin for the most prominent experience.
 
    _Contact & links_
+   - `phone` is empty → 🔴 "Add your phone number — it goes on every resume."
    - `linkedinUrl` is empty → 🔴 "Add your LinkedIn URL — recruiters almost always check it."
    - `websiteUrl` is empty and no portfolio in `projectLinks` → 🟡 "Consider adding a portfolio or personal site link."
    - GPA is missing → 🟡 "Add your GPA if it's 3.5+ — it's worth listing as a student."
@@ -152,7 +202,30 @@ Display the current profile and accept updates conversationally.
 
    After presenting, ask: "Want to fix any of these now, or save the profile as-is?"
    - Address fixes conversationally, then call `save_profile` after each confirmed change.
-   - If the user skips, proceed to the final step.
+   - If the user skips, proceed to Phase 7.
+
+   ---
+
+   ### Phase 7 — Job Preferences
+
+   Collect targeting fields used by `/scan` and `/jobs` to match and rank postings. These are not shown on the resume — they guide the search.
+
+   **Target roles:**
+   > "What types of roles are you looking for? List as many as apply — e.g. 'Finance analyst', 'Product Manager co-op', 'Data analyst', 'Strategy & operations'."
+   - If `targetRoles` already has entries, show them first: "Here's what I have: [list]. Want to update?"
+   - Save to `targetRoles` via `save_profile`.
+
+   **Preferred industries:**
+   > "Any preferred industries or sectors? e.g. tech, finance, consulting, healthcare, consumer goods, logistics."
+   - If already set, show and confirm.
+   - Save to `targetIndustries` via `save_profile`.
+
+   **Preferred locations:**
+   > "Location preferences for your co-op? e.g. Boston, New York, remote, open to anything."
+   - If already set, show and confirm.
+   - Save to `targetLocations` via `save_profile`.
+
+   Allow the user to skip any field. After saving, proceed to the final step.
 
    ---
 

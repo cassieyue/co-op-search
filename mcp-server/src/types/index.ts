@@ -13,10 +13,16 @@ export interface Profile {
   projects: Project[];
   coursework: Course[];
   interests: string[];
+  phone?: string;
+  awards?: string[];
+  certifications?: string[];
   linkedinUrl?: string;
   websiteUrl?: string;
   resumePath?: string;
   projectLinks?: ProjectLink[];
+  targetRoles?: string[];
+  targetIndustries?: string[];
+  targetLocations?: string[];
   updatedAt: string;
 }
 

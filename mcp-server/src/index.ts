@@ -138,6 +138,9 @@ server.tool(
     projects: z.array(z.any()).optional(),
     coursework: z.array(z.any()).optional(),
     interests: z.array(z.string()).optional(),
+    phone: z.string().optional(),
+    awards: z.array(z.string()).optional(),
+    certifications: z.array(z.string()).optional(),
     linkedinUrl: z.string().optional(),
     websiteUrl: z.string().optional(),
     resumePath: z.string().optional(),
@@ -146,6 +149,9 @@ server.tool(
       label: z.string().optional(),
       addedAt: z.string(),
     })).optional(),
+    targetRoles: z.array(z.string()).optional(),
+    targetIndustries: z.array(z.string()).optional(),
+    targetLocations: z.array(z.string()).optional(),
   },
   async (update) => {
     const result = saveProfile(update);
