@@ -10,7 +10,7 @@ Usage:
     ANTHROPIC_API_KEY=sk-... python scripts/scorer.py
 
 Options (env vars):
-    SCORE_ALL=1       Re-score even jobs scored within the last 24h
+    SCORE_ALL=1       Re-score even jobs that already have a score
     BATCH_SIZE=10     Jobs per API call (default 10)
     DRY_RUN=1         Print what would be scored without calling the API
 """
@@ -19,7 +19,7 @@ import json
 import os
 import sys
 import time
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from pathlib import Path
 
 try:
@@ -38,7 +38,6 @@ CACHE_PATH   = DATA_DIR / "jobs-cache.json"
 
 MODEL        = "claude-haiku-4-5-20251001"
 BATCH_SIZE   = int(os.environ.get("BATCH_SIZE", "10"))
-SCORE_TTL    = timedelta(hours=24)
 SCORE_ALL    = os.environ.get("SCORE_ALL", "") == "1"
 DRY_RUN      = os.environ.get("DRY_RUN", "") == "1"
 
@@ -61,16 +60,7 @@ def needs_scoring(job: dict) -> bool:
         return False
     if SCORE_ALL:
         return True
-    scored_at = job.get("scoredAt")
-    if not scored_at:
-        return True
-    try:
-        t = datetime.fromisoformat(scored_at)
-        if t.tzinfo is None:
-            t = t.replace(tzinfo=timezone.utc)
-        return datetime.now(timezone.utc) - t > SCORE_TTL
-    except ValueError:
-        return True
+    return not job.get("scoredAt")
 
 
 def build_system_prompt(profile: dict) -> str:
