@@ -296,8 +296,19 @@ Display the current profile and accept updates conversationally.
 
 6. **GitHub/URL links flow:** If the user provides GitHub or website URLs — or triggered from step 3c:
    - For each URL in `profile.projectLinks` (or URLs just provided by the user):
-     - Fetch the page using WebFetch
-     - Extract: project name, description, tech stack, key accomplishments or features, dates if visible
+     - **If the URL is a GitHub repo URL** (matches `github.com/OWNER/REPO`):
+       - Extract `OWNER/REPO` from the URL path
+       - Run via Bash: `gh repo view OWNER/REPO --json name,description,primaryLanguage,languages,createdAt,updatedAt,repositoryTopics`
+       - Run via Bash: `gh repo view OWNER/REPO --readme` to get the README content
+       - From the combined metadata + README, extract:
+         - **name** — repo name (humanized: `co-op-search` → "Co-op Search")
+         - **tech stack** — `languages` keys + any tools/frameworks mentioned in the README
+         - **description** — repo description field, supplemented by README intro paragraph
+         - **bullets** — 2–4 accomplishments or features pulled from README (what it does, key technical decisions, scale/impact if mentioned)
+         - **dates** — `createdAt` / `updatedAt` as approximate start/end
+     - **If the URL is any other URL** (personal site, project website, deployed app):
+       - Fetch the page using WebFetch
+       - Extract: project name, description, tech stack, key accomplishments or features, dates if visible
      - Map to a `Project` entry with `id`, `name`, `description`, `techStack`, `bullets`, and `url` set to the source URL
    - De-duplicate extracted projects against existing profile projects (match by name similarity)
    - Present new and updated projects grouped clearly:
