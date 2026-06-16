@@ -153,6 +153,9 @@ function mapApiJob(j: Record<string, unknown>, scrapedAt: string): { summary: Jo
   const company = String(j['name'] ?? '');
   const description = String(j['job_desc'] ?? j['description'] ?? '');
   const deadline = j['deadline'] ? String(j['deadline']) : undefined;
+  const isoTimes = j['jobs_iso_times'] as Record<string, string> | null | undefined;
+  const jobStart = isoTimes?.job_start ?? undefined;
+  const jobEnd = isoTimes?.job_end ?? undefined;
   const postedDate = String(j['postdate'] ?? scrapedAt);
   const location = String(j['job_location'] ?? j['location'] ?? '');
   const from = j['compensation_from'] ? `$${j['compensation_from']}` : null;
@@ -168,6 +171,8 @@ function mapApiJob(j: Record<string, unknown>, scrapedAt: string): { summary: Jo
     title,
     company,
     deadline,
+    jobStart,
+    jobEnd,
     postedDate,
     nuworksUrl: `https://northeastern-csm.symplicity.com/students/app/jobs/detail/${id}`,
     scrapedAt,

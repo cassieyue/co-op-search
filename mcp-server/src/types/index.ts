@@ -62,6 +62,8 @@ export interface JobSummary {
   title: string;
   company: string;
   deadline?: string;
+  jobStart?: string;  // co-op start date from jobs_iso_times.job_start
+  jobEnd?: string;    // co-op end date from jobs_iso_times.job_end
   postedDate: string;
   nuworksUrl: string;
   scrapedAt: string;
