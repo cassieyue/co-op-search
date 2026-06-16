@@ -74,9 +74,10 @@ export interface JobSummary {
   // Lifecycle tracking — set by the scraper on each scan
   lastSeenAt?: string;
   expired?: boolean;
-  // Match scores — set by Claude after scoring, cleared when profile changes
+  // Match scores — set by scorer.py, cleared when profile changes
   matchScore?: number;
   matchReasons?: string[];
+  scoredAt?: string;  // ISO 8601 — when this job was last scored; used for 24h TTL
 }
 
 // Full job description — stored separately in jobs-descriptions.json, keyed by job ID.
