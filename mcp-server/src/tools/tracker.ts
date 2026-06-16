@@ -2,7 +2,7 @@
 // Application tracker — creates or updates an entry matched by jobId.
 
 import { readJson, writeJson } from '../lib/storage.js';
-import type { Application } from '../types/index.js';
+import type { Application, JobsCache } from '../types/index.js';
 import crypto from 'crypto';
 
 const TRACKER_FILE = 'applications.json';
@@ -26,6 +26,16 @@ export function saveApplication(
       updatedAt: now,
     };
     writeJson(TRACKER_FILE, applications);
+
+    // Stamp appliedAt on the job in jobs-cache.json when status moves to "applied".
+    if (applications[existingIndex].status === 'applied' && !applications[existingIndex].appliedAt) {
+      const cache = readJson<JobsCache>('jobs-cache.json', { lastScrapedAt: '', jobs: [] });
+      cache.jobs = cache.jobs.map((j) =>
+        j.id === update.jobId ? { ...j, appliedAt: now } : j
+      );
+      writeJson('jobs-cache.json', cache);
+    }
+
     return { application: applications[existingIndex] };
   }
 
@@ -42,5 +52,15 @@ export function saveApplication(
   };
   applications.push(newApp);
   writeJson(TRACKER_FILE, applications);
+
+  // Stamp appliedAt on the job in jobs-cache.json so /jobs can show applied status.
+  if (newApp.status === 'applied') {
+    const cache = readJson<JobsCache>('jobs-cache.json', { lastScrapedAt: '', jobs: [] });
+    cache.jobs = cache.jobs.map((j) =>
+      j.id === newApp.jobId ? { ...j, appliedAt: now } : j
+    );
+    writeJson('jobs-cache.json', cache);
+  }
+
   return { application: newApp };
 }

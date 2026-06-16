@@ -24,4 +24,4 @@ Optionally filter by keyword: `/jobs data engineering` returns only jobs matchin
 
 7. If a keyword was provided, note at the top: "Showing results filtered by \"<keyword>\"."
 
-8. Present the ranked list and offer: "Type `/apply <job number>` to start an application."
+8. Present the ranked list. For any job where `appliedAt` is set, show an **Applied** badge next to the score. Offer: "Type `/apply <job number>` to start an application."

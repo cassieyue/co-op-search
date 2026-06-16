@@ -78,6 +78,7 @@ export interface JobSummary {
   matchScore?: number;
   matchReasons?: string[];
   scoredAt?: string;  // ISO 8601 — when this job was last scored; used for 24h TTL
+  appliedAt?: string; // ISO 8601 — set when save_application is called with status "applied"
 }
 
 // Full job description — stored separately in jobs-descriptions.json, keyed by job ID.
