@@ -18,17 +18,19 @@ Fetch fresh job listings from the NUworks API and present a ranked list matched 
    - Check `profile.updatedAt`. If it is empty or more than 30 days before today, show this notice before continuing:
      > "Heads up — your profile was last updated on [date] ([N] days ago). Run `/profile` to add recent experiences and projects so your match scores stay accurate."
 
-4. Score every job against the profile in your context window. Score 0–100 across:
-   - Major alignment (does the role fit the student's field?)
-   - Skills overlap (how many listed skills match job requirements and description?)
-   - Experience relevance (do past roles/projects relate to the job?)
-   - Coursework relevance (do courses signal relevant knowledge?)
+4. Partition the jobs returned by `search_jobs` into two groups:
+   - **Already scored**: jobs where `matchScore` is set (non-null). Use their existing score and reasons as-is.
+   - **Unscored**: jobs where `matchScore` is absent or null. Score these 0–100 across:
+     - Major alignment (does the role fit the student's field?)
+     - Skills overlap (how many listed skills match job requirements and description?)
+     - Experience relevance (do past roles/projects relate to the job?)
+     - Coursework relevance (do courses signal relevant knowledge?)
 
-   For each job, produce:
+   For each unscored job, produce:
    - `score`: 0–100
    - `reasons`: top 3 specific reasons (e.g. "Your Python and pandas skills match the data analysis requirements")
 
-5. Call `save_job_scores` with the full array of `{ jobId, score, reasons }` for all scored jobs.
+5. If there are any newly scored jobs, call `save_job_scores` with only those `{ jobId, score, reasons }` entries. Skip this call if all jobs were already scored.
 
 6. Sort jobs descending by score. Present the top 20 as a ranked list:
    ```
