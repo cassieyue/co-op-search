@@ -299,8 +299,9 @@ Display the current profile and accept updates conversationally.
      - **If the URL is a GitHub repo URL** (matches `github.com/OWNER/REPO`):
        - Extract `OWNER/REPO` from the URL path
        - Run via Bash: `gh repo view OWNER/REPO --json name,description,primaryLanguage,languages,createdAt,updatedAt,repositoryTopics`
-       - Run via Bash: `gh repo view OWNER/REPO --readme` to get the README content
-       - From the combined metadata + README, extract:
+       - Run via Bash: `gh api repos/OWNER/REPO/readme --jq '.content' | base64 -d` to get the README (suppress errors — repo may have no README)
+       - If no README, fall back to listing top-level files via `gh api repos/OWNER/REPO/git/trees/HEAD --jq '.tree[].path'` and reading any PM docs or key source files that describe the project
+       - From the combined metadata + README (or file structure), extract:
          - **name** — repo name (humanized: `co-op-search` → "Co-op Search")
          - **tech stack** — `languages` keys + any tools/frameworks mentioned in the README
          - **description** — repo description field, supplemented by README intro paragraph
