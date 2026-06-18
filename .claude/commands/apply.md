@@ -58,10 +58,42 @@ Generate a tailored resume and cover letter for a specific job, then save them.
    - Verify it is 1 page; if not, tighten font size or spacing and regenerate
    - Open the PDF for the user to review with `open <path>`
 
-7. Generate a cover letter:
-   - Opening: specific enthusiasm for the company and role (not generic)
-   - Body: 2–3 paragraphs connecting the student's strongest relevant experiences to the job requirements
-   - Closing: confident call to action
+7. Generate a cover letter following the DMSB Cover Letter Checklist:
+
+   **Format**
+   - 1 page, 3–4 paragraphs, size 11–12 font
+   - No paragraph indentation
+   - Same header as the resume: name, email, phone (formatted as (area code) xxx-xxxx), LinkedIn
+   - Add the date of submission below the header
+   - Include the company's full name and street address after the date, before the salutation
+   - Use the hiring manager's name if available; otherwise "Dear Hiring Manager"
+
+   **Opening paragraph**
+   - Name the specific job title and company being applied to
+   - Introduce the student by highlighting how their skills and experience align with the role
+   - Include where they learned of the job (NUworks)
+   - Express genuine interest in the job, company, and industry
+   - Avoid overly enthusiastic language ("thrilled", "passionate", "dream job")
+
+   **Middle paragraph(s) — 1 or 2 paragraphs**
+   - Highlight 2–3 specific experiences or projects that directly match the job requirements
+   - Provide concrete examples with outcomes — do not just repeat resume bullets
+   - Use keywords from the job description
+   - Demonstrate understanding of the company and why they should reach out
+   - If two paragraphs: first covers technical/job-specific skills; second covers soft/transferable skills
+   - Address any resume gaps or questions the employer might have
+   - End by tying back to the impact the student can bring to the role
+
+   **Closing paragraph**
+   - Keep it short and simple
+   - Summarize enthusiasm for the role and company
+   - Thank the employer for their time and consideration
+   - Express eagerness to discuss qualifications in an interview
+   - Sign off: Sincerely, [Full Name]
+
+   **General**
+   - Tailor every cover letter to the specific job, company, and industry — research the company's values, mission, and recent achievements
+   - Do not be generic — show you know what the company does and why this role specifically
    - Tone: professional but not stiff; matches co-op context
 
 8. Present the cover letter. Allow edits. Iterate until confirmed.
