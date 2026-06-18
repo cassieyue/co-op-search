@@ -19,9 +19,44 @@ Generate a tailored resume and cover letter for a specific job, then save them.
    - Use the job's required skills as a checklist — make sure the resume addresses each one where the student has evidence
    - Format as clean Markdown
 
+   **DMSB Resume Checklist — apply every time:**
+
+   _Contact_
+   - Phone format: (area code) xxx-xxxx — e.g. (669) 289-5116, not 669-289-5116
+   - Name bold, larger than contact info; LinkedIn cleanly hyperlinked
+
+   _Education_
+   - GPA only if 3.0+
+   - Dean's List / awards on their own line under the degree — not inline with GPA
+   - Relevant coursework listed and tailored to the specific job
+
+   _Experience_
+   - Present tense for current roles; past tense for all completed roles
+   - No bullet point starts with an "-ing" verb (passive voice)
+   - No vague openers: never start a bullet with "Helped" or "Assisted" — use stronger verbs (Supported, Led, Built, Designed, Applied, etc.)
+   - No personal pronouns in bullets
+   - Company full name; city/state location; month + year dates right-aligned
+
+   _Skills + Interests_
+   - Always include Interests — Cassia's: Tennis, Ice Hockey, Baking, Guitar, Piano
+   - List certifications if relevant to the role
+
+   _Formatting_
+   - One page only — no blank second page
+   - Margins between 0.5" and 1"
+   - Consistent font, size, capitalization, and punctuation throughout
+   - Reverse chronological order in every section
+   - ATS-safe: zero letter-spacing on section headings, comma-separated skills, pipe `|` separators in contact line
+
 5. Present the resume to the user. Allow edits via conversation ("Change the second bullet in the Keolis section to..."). Iterate until the user confirms.
 
 6. Call `save_document` with `type: "resume"`, `format: "md"`, and the confirmed content.
+
+   Then generate a PDF using headless Chrome:
+   - Write a styled HTML version to `data/documents/<jobId>-resume.html`
+   - Run: `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --no-sandbox --print-to-pdf="data/documents/<jobId>-resume.pdf" --no-pdf-header-footer --run-all-compositor-stages-before-draw --virtual-time-budget=5000 "file://<absolute-path-to-html>"`
+   - Verify it is 1 page; if not, tighten font size or spacing and regenerate
+   - Open the PDF for the user to review with `open <path>`
 
 7. Generate a cover letter:
    - Opening: specific enthusiasm for the company and role (not generic)
