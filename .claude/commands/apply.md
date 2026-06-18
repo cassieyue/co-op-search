@@ -13,7 +13,25 @@ Generate a tailored resume and cover letter for a specific job, then save them.
    - Tell the user: "Your profile has no work experience entries. I'll generate your resume from your coursework and projects, but you should add any internships, part-time jobs, or research roles via `/profile` for stronger applications."
    - Use `coursework` and `projects` as the primary content for the experience section.
 
-4. Generate a fully tailored resume in your context:
+4. **Establish voice, tone, and style before writing anything** — these rules apply to both the resume and the cover letter:
+
+   **Adapt style to the student's background**
+   - Read `profile.major` and `profile.targetRoles` to determine the right register
+   - For a business/finance/consulting student: describe work in business terms — outcomes, process improvements, efficiency gains, stakeholder impact — not technical implementation details
+   - When applying to a technical or AI role: lead with business impact, include just enough technical specificity to show credibility, avoid CS/engineering jargon when a plain business term works equally well (e.g. "automated document processing" not "implemented a parallelized async pipeline")
+   - When applying to a finance or consulting role: frame everything around analysis, decisions made, and measurable results
+   - The resume should reflect who the student is — a business student who can work with AI — not a software engineer who happens to study business
+
+   **Write to pass AI detection — sound like a real person**
+   - Use specific proper nouns, system names, and real outcomes — vagueness is an AI tell
+   - Vary sentence length and structure — do not make every bullet perfectly parallel
+   - Avoid AI-associated filler words: "leverage", "utilize", "delve", "foster", "crucial", "vital", "robust", "innovative", "cutting-edge", "multifaceted", "it is worth noting", "furthermore", "in conclusion", "seamlessly", "streamline" (unless quoting a job description keyword)
+   - Do not start multiple consecutive bullets with the same verb
+   - Use concrete numbers, named tools, and specific contexts — generic descriptions ("improved efficiency", "contributed to team success") flag as AI-written
+   - In cover letters: natural phrasing and occasional shorter sentences read as human; perfect formal prose reads as AI
+   - Do not over-explain or over-qualify — a human writer trusts the reader to make connections
+
+6. Generate a fully tailored resume in your context:
    - Highlight skills and experiences that match the job description
    - Reorder bullet points so the most relevant ones come first
    - Use the job's required skills as a checklist — make sure the resume addresses each one where the student has evidence
@@ -48,9 +66,9 @@ Generate a tailored resume and cover letter for a specific job, then save them.
    - Reverse chronological order in every section
    - ATS-safe: zero letter-spacing on section headings, comma-separated skills, pipe `|` separators in contact line
 
-5. Present the resume to the user. Allow edits via conversation ("Change the second bullet in the Keolis section to..."). Iterate until the user confirms.
+7. Present the resume to the user. Allow edits via conversation ("Change the second bullet in the Keolis section to..."). Iterate until the user confirms.
 
-6. Call `save_document` with `type: "resume"`, `format: "md"`, and the confirmed content.
+8. Call `save_document` with `type: "resume"`, `format: "md"`, and the confirmed content.
 
    Then generate a PDF using headless Chrome:
    - Write a styled HTML version to `data/documents/<jobId>-resume.html`
@@ -58,7 +76,7 @@ Generate a tailored resume and cover letter for a specific job, then save them.
    - Verify it is 1 page; if not, tighten font size or spacing and regenerate
    - Open the PDF for the user to review with `open <path>`
 
-7. **Read writing style samples before drafting the resume or cover letter:**
+9. **Read writing style samples before drafting the cover letter:**
    - List all files in `data/input/cover-letters/` and `data/input/resumes/` in parallel
    - Call `parse_resume_pdf` on every file found in both folders simultaneously
    - Discard any that return empty `rawText`
@@ -71,7 +89,7 @@ Generate a tailored resume and cover letter for a specific job, then save them.
    - Apply that voice consistently to both the resume bullets and the cover letter draft
    - If no samples exist in either folder, proceed with a professional co-op tone and note: "No writing samples found in `data/input/resumes/` or `data/input/cover-letters/` — drop past resumes and cover letters there so future drafts match your voice."
 
-8. Generate a cover letter following the DMSB Cover Letter Checklist:
+10. Generate a cover letter following the DMSB Cover Letter Checklist:
 
    **Format**
    - 1 page, 3–4 paragraphs, size 11–12 font
@@ -109,13 +127,13 @@ Generate a tailored resume and cover letter for a specific job, then save them.
    - Do not be generic — show you know what the company does and why this role specifically
    - Tone: professional but not stiff; matches co-op context
 
-9. Present the cover letter. Allow edits. Iterate until confirmed.
+11. Present the cover letter. Allow edits. Iterate until confirmed.
 
-10. Call `save_document` with `type: "cover_letter"`, `format: "md"`.
+12. Call `save_document` with `type: "cover_letter"`, `format: "md"`.
 
-11. Call `save_application` with `status: "saved"`, `jobId`, `jobTitle`, `company`, `resumePath`, `coverLetterPath`.
+13. Call `save_application` with `status: "saved"`, `jobId`, `jobTitle`, `company`, `resumePath`, `coverLetterPath`.
 
-12. Tell the user where the files were saved and offer:
+14. Tell the user where the files were saved and offer:
     - "Run `/prep <job>` to prepare for an interview"
     - "Submit manually on NUworks at: [nuworksUrl]"
     (NUworks submission automation is Phase 1b — not yet available)
