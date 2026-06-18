@@ -1,139 +1,171 @@
 # /apply [job number or title] — Resume + cover letter workflow
 
-Generate a tailored resume and cover letter for a specific job, then save them.
+Generate a tailored, reviewed resume and cover letter for a specific job.
 
 ## Steps
 
-1. Resolve the job: look it up from the cached job list by the number or title the user provided.
-   Call `get_jobs` if needed. Confirm the job with the user before proceeding.
+1. Resolve the job from the cached list by the number or title provided. Call `get_jobs` if needed.
+   Confirm the job with the user before proceeding.
 
-2. Call `get_profile`.
+2. Call in parallel:
+   - `get_job_description` — full requirements, responsibilities, and keywords
+   - `get_profile` — student background, experiences, projects, skills
+   - `get_applications` — check for an existing application to this job
+
+   If `get_applications` shows the student already applied: "You've already applied to this role on [date]. Want to generate updated documents anyway?" Stop unless confirmed.
 
 3. **Sparse profile handling:** If `experiences` is empty:
-   - Tell the user: "Your profile has no work experience entries. I'll generate your resume from your coursework and projects, but you should add any internships, part-time jobs, or research roles via `/profile` for stronger applications."
-   - Use `coursework` and `projects` as the primary content for the experience section.
+   - Warn: "Your profile has no work experience — I'll build from coursework and projects, but add roles via `/profile` for stronger applications."
+   - Use `coursework` and `projects` as the primary experience content.
 
-4. **Establish voice, tone, and style before writing anything** — these rules apply to both the resume and the cover letter:
+4. **Read style samples** — before writing anything, run in parallel:
+   - List all files in `data/input/resumes/` and `data/input/cover-letters/`
+   - Call `parse_resume_pdf` on every file found simultaneously; discard empty results
+   - Analyze all samples together for:
+     - **Bullet style**: result-first vs. action-first, use of numbers, specificity level
+     - **Sentence structure**: length, rhythm, use of dashes or semicolons
+     - **Vocabulary**: preferred verbs, jargon tolerance, formality level
+     - **Cover letter voice**: how enthusiasm is expressed, paragraph transitions, self-reference style
+   - Summarize in 3–5 concrete style observations to carry through both documents
+   - If no samples found: proceed with professional co-op tone and note it
 
-   **Adapt style to the student's background**
-   - Read `profile.major` and `profile.targetRoles` to determine the right register
-   - For a business/finance/consulting student: describe work in business terms — outcomes, process improvements, efficiency gains, stakeholder impact — not technical implementation details
-   - When applying to a technical or AI role: lead with business impact, include just enough technical specificity to show credibility, avoid CS/engineering jargon when a plain business term works equally well (e.g. "automated document processing" not "implemented a parallelized async pipeline")
-   - When applying to a finance or consulting role: frame everything around analysis, decisions made, and measurable results
-   - The resume should reflect who the student is — a business student who can work with AI — not a software engineer who happens to study business
+5. **Research the company** — for cover letter authenticity:
+   - From the job description, extract the company name, stated mission or values, and what the role is designed to accomplish
+   - Identify 1–2 specific, concrete things about the company to reference naturally in the cover letter (not generic praise)
+   - If the description is thin on company detail, note what you do know and keep the opening grounded in the role itself
 
-   **Write to pass AI detection — sound like a real person**
-   - Use specific proper nouns, system names, and real outcomes — vagueness is an AI tell
-   - Vary sentence length and structure — do not make every bullet perfectly parallel
-   - Avoid AI-associated filler words: "leverage", "utilize", "delve", "foster", "crucial", "vital", "robust", "innovative", "cutting-edge", "multifaceted", "it is worth noting", "furthermore", "in conclusion", "seamlessly", "streamline" (unless quoting a job description keyword)
-   - Do not start multiple consecutive bullets with the same verb
-   - Use concrete numbers, named tools, and specific contexts — generic descriptions ("improved efficiency", "contributed to team success") flag as AI-written
-   - In cover letters: natural phrasing and occasional shorter sentences read as human; perfect formal prose reads as AI
-   - Do not over-explain or over-qualify — a human writer trusts the reader to make connections
+6. **Establish tone register** from `profile.major` and `profile.targetRoles`:
+   - Business / finance / consulting student → business outcomes first; no engineering jargon
+   - Applying to an AI or tech role → lead with business impact; include just enough technical specificity for credibility; avoid CS terms when plain business language works equally well
+   - Applying to finance or consulting → frame around analysis, decisions made, and measurable results
+   - The documents should reflect who the student is, not try to impersonate a profile they don't have
 
-6. Generate a fully tailored resume in your context:
-   - Highlight skills and experiences that match the job description
-   - Reorder bullet points so the most relevant ones come first
-   - Use the job's required skills as a checklist — make sure the resume addresses each one where the student has evidence
-   - Format as clean Markdown
+7. **Generate the resume draft** — do not present to the user yet:
+   - Highlight experiences and skills that match the job description requirements
+   - Reorder bullets so the most relevant appear first
+   - Apply style voice from step 4 and tone register from step 6
+   - Apply DMSB Resume Checklist and AI detection rules (see below)
 
-   **DMSB Resume Checklist — apply every time:**
+8. **Generate the cover letter draft** — do not present to the user yet:
+   - Apply DMSB Cover Letter Checklist (see below)
+   - Use company research from step 5 in the opening paragraph
+   - Apply style voice from step 4 and tone register from step 6
+   - Do not repeat resume bullets verbatim — reframe experiences from a different angle
+   - Apply AI detection rules (see below)
 
-   _Contact_
-   - Phone format: (area code) xxx-xxxx — e.g. (669) 289-5116, not 669-289-5116
-   - Name bold, larger than contact info; LinkedIn cleanly hyperlinked
+9. **Review both drafts** — apply the full `/review-docs` checklist before showing anything to the user:
+   - AI tells: flag and fix banned words, perfect parallelism, consecutive same-verb bullets, generic outcomes
+   - Profile consistency: every claim in the resume must trace to a profile experience, project, skill, or course — no invented outcomes or inflated metrics
+   - Voice consistency: both documents match the style observations from step 4
+   - Business framing: no CS/engineering jargon; technical work described in business terms
+   - DMSB checklist compliance (resume and cover letter)
+   - Cross-document consistency: same top 2–3 experiences emphasized in both; no contradictions; cover letter reframes rather than repeats
 
-   _Education_
-   - GPA only if 3.0+
-   - Dean's List / awards on their own line under the degree — not inline with GPA
-   - Relevant coursework listed and tailored to the specific job
+   For each issue found, apply the fix directly. Track changes.
 
-   _Experience_
-   - Present tense for current roles; past tense for all completed roles
-   - No bullet point starts with an "-ing" verb (passive voice)
-   - No vague openers: never start a bullet with "Helped" or "Assisted" — use stronger verbs (Supported, Led, Built, Designed, Applied, etc.)
-   - No personal pronouns in bullets
-   - Company full name; city/state location; month + year dates right-aligned
+10. **Present both documents together** — resume first, then cover letter on the same turn.
+    Show a brief review summary above them:
+    ```
+    Review complete — N edits applied
+    • AI tells fixed (N): [what was changed]
+    • Business framing: [N adjustments]
+    • Cross-document: [N adjustments]
+    • DMSB: ✓ / [what was fixed]
+    ```
 
-   _Skills + Interests_
-   - Always include Interests — Cassia's: Tennis, Ice Hockey, Baking, Guitar, Piano
-   - List certifications if relevant to the role
+11. Allow edits on either document conversationally. Re-run the review checklist silently after each round of edits. Iterate until the user confirms both.
 
-   _Formatting_
-   - One page only — no blank second page
-   - Margins between 0.5" and 1"
-   - Consistent font, size, capitalization, and punctuation throughout
-   - Reverse chronological order in every section
-   - ATS-safe: zero letter-spacing on section headings, comma-separated skills, pipe `|` separators in contact line
+12. Call `save_document` with `type: "resume"`, `format: "md"`, `jobId`, and confirmed resume content.
 
-7. Present the resume to the user. Allow edits via conversation ("Change the second bullet in the Keolis section to..."). Iterate until the user confirms.
+    Then generate a PDF using headless Chrome:
+    - Write a styled, ATS-safe HTML version to `data/documents/<jobId>-resume.html`
+    - Run: `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --no-sandbox --print-to-pdf="data/documents/<jobId>-resume.pdf" --no-pdf-header-footer --run-all-compositor-stages-before-draw --virtual-time-budget=5000 "file://<absolute-html-path>"`
+    - Verify 1 page; if not, tighten font size or spacing and regenerate
+    - Open the PDF for the user to review: `open <path>`
 
-8. Call `save_document` with `type: "resume"`, `format: "md"`, and the confirmed content.
+13. Call `save_document` with `type: "cover_letter"`, `format: "md"`, `jobId`, and confirmed cover letter content.
 
-   Then generate a PDF using headless Chrome:
-   - Write a styled HTML version to `data/documents/<jobId>-resume.html`
-   - Run: `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --no-sandbox --print-to-pdf="data/documents/<jobId>-resume.pdf" --no-pdf-header-footer --run-all-compositor-stages-before-draw --virtual-time-budget=5000 "file://<absolute-path-to-html>"`
-   - Verify it is 1 page; if not, tighten font size or spacing and regenerate
-   - Open the PDF for the user to review with `open <path>`
+14. Call `save_application` with `status: "saved"`, `jobId`, `jobTitle`, `company`, `resumePath`, `coverLetterPath`.
 
-9. **Read writing style samples before drafting the cover letter:**
-   - List all files in `data/input/cover-letters/` and `data/input/resumes/` in parallel
-   - Call `parse_resume_pdf` on every file found in both folders simultaneously
-   - Discard any that return empty `rawText`
-   - Analyze all samples together for voice and style patterns:
-     - **Bullet style**: how achievements are framed (result-first vs. action-first, use of numbers, level of specificity)
-     - **Sentence structure**: length, rhythm, use of dashes or semicolons, clause complexity
-     - **Vocabulary**: preferred verbs, whether jargon is embraced or avoided, tone (formal vs. direct)
-     - **Cover letter voice**: how enthusiasm is expressed, how transitions work between paragraphs, how the student refers to themselves
-   - Summarize the style in 3–5 concrete observations (e.g. "Leads bullets with action verb then quantified result", "Uses em-dashes for contrast clauses", "Direct and confident — no hedging language")
-   - Apply that voice consistently to both the resume bullets and the cover letter draft
-   - If no samples exist in either folder, proceed with a professional co-op tone and note: "No writing samples found in `data/input/resumes/` or `data/input/cover-letters/` — drop past resumes and cover letters there so future drafts match your voice."
-
-10. Generate a cover letter following the DMSB Cover Letter Checklist:
-
-   **Format**
-   - 1 page, 3–4 paragraphs, size 11–12 font
-   - No paragraph indentation
-   - Same header as the resume: name, email, phone (formatted as (area code) xxx-xxxx), LinkedIn
-   - Add the date of submission below the header
-   - Include the company's full name and street address after the date, before the salutation
-   - Use the hiring manager's name if available; otherwise "Dear Hiring Manager"
-
-   **Opening paragraph**
-   - Name the specific job title and company being applied to
-   - Introduce the student by highlighting how their skills and experience align with the role
-   - Include where they learned of the job (NUworks)
-   - Express genuine interest in the job, company, and industry
-   - Avoid overly enthusiastic language ("thrilled", "passionate", "dream job")
-
-   **Middle paragraph(s) — 1 or 2 paragraphs**
-   - Highlight 2–3 specific experiences or projects that directly match the job requirements
-   - Provide concrete examples with outcomes — do not just repeat resume bullets
-   - Use keywords from the job description
-   - Demonstrate understanding of the company and why they should reach out
-   - If two paragraphs: first covers technical/job-specific skills; second covers soft/transferable skills
-   - Address any resume gaps or questions the employer might have
-   - End by tying back to the impact the student can bring to the role
-
-   **Closing paragraph**
-   - Keep it short and simple
-   - Summarize enthusiasm for the role and company
-   - Thank the employer for their time and consideration
-   - Express eagerness to discuss qualifications in an interview
-   - Sign off: Sincerely, [Full Name]
-
-   **General**
-   - Tailor every cover letter to the specific job, company, and industry — research the company's values, mission, and recent achievements
-   - Do not be generic — show you know what the company does and why this role specifically
-   - Tone: professional but not stiff; matches co-op context
-
-11. Present the cover letter. Allow edits. Iterate until confirmed.
-
-12. Call `save_document` with `type: "cover_letter"`, `format: "md"`.
-
-13. Call `save_application` with `status: "saved"`, `jobId`, `jobTitle`, `company`, `resumePath`, `coverLetterPath`.
-
-14. Tell the user where the files were saved and offer:
+15. Tell the user where files were saved and offer:
     - "Run `/prep <job>` to prepare for an interview"
     - "Submit manually on NUworks at: [nuworksUrl]"
-    (NUworks submission automation is Phase 1b — not yet available)
+    (NUworks submission automation is not yet available)
+
+---
+
+## DMSB Resume Checklist
+
+_Contact_
+- Phone format: (area code) xxx-xxxx — e.g. (669) 289-5116
+- Name bold, larger than contact info; LinkedIn cleanly hyperlinked
+
+_Education_
+- GPA only if 3.0+
+- Dean's List / awards on their own line under degree — not inline with GPA
+- Relevant coursework tailored to the specific job
+
+_Experience_
+- Present tense for current roles; past tense for all completed roles
+- No bullet starts with an "-ing" verb (passive voice)
+- No vague openers: never "Helped" or "Assisted" — use stronger verbs (Supported, Led, Built, Designed, Applied, etc.)
+- No personal pronouns in bullets
+- Company full name; city/state; month + year dates right-aligned
+
+_Skills + Interests_
+- Always include Interests — Cassia's: Tennis, Ice Hockey, Baking, Guitar, Piano
+- List certifications if relevant to the role
+
+_Formatting_
+- One page only
+- Margins between 0.5" and 1"
+- Consistent font, size, capitalization, and punctuation
+- Reverse chronological order throughout
+- ATS-safe: zero letter-spacing on section headings, comma-separated skills, pipe `|` separators in contact line
+
+---
+
+## DMSB Cover Letter Checklist
+
+_Format_
+- 1 page, 3–4 paragraphs
+- No paragraph indentation
+- Same header as resume: name, email, phone (formatted), LinkedIn
+- Date of submission below header
+- Company full name and street address after date, before salutation
+- Use hiring manager name if known; otherwise "Dear Hiring Manager"
+
+_Opening paragraph_
+- Name the specific job title and company
+- Highlight alignment between student's skills/experience and the role
+- Mention where the job was found (NUworks)
+- Express genuine interest — avoid "thrilled", "passionate", "dream job"
+
+_Middle paragraph(s)_
+- 2–3 specific experiences or projects that match job requirements
+- Concrete examples with outcomes — not resume bullet repeats
+- Use keywords from the job description
+- Show understanding of the company and why they should reach out
+- If two paragraphs: first = technical/job-specific; second = transferable/soft skills
+- Address any resume gaps the employer might notice
+- End by connecting to the impact the student can bring
+
+_Closing paragraph_
+- Short and simple
+- Summarize enthusiasm for role and company
+- Thank employer for their time
+- Express interest in discussing further
+- Sign off: Sincerely, [Full Name]
+
+---
+
+## AI Detection Rules
+
+Apply to both resume and cover letter:
+- Banned words: "leverage", "utilize", "delve", "foster", "crucial", "vital", "robust", "innovative", "cutting-edge", "multifaceted", "seamlessly", "streamline", "furthermore", "in conclusion", "it is worth noting", "demonstrated ability to"
+- Do not make every bullet the same length or grammatical structure — vary rhythm
+- Do not start consecutive bullets with the same verb
+- Replace generic outcomes ("improved efficiency", "contributed to team success") with specific named results
+- Use proper nouns, tool names, and real contexts — vagueness reads as AI-generated
+- In cover letters: mix sentence lengths; shorter sentences read as human
+- Do not over-explain — trust the reader to connect the dots
