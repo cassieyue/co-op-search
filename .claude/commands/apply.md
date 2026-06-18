@@ -58,7 +58,15 @@ Generate a tailored resume and cover letter for a specific job, then save them.
    - Verify it is 1 page; if not, tighten font size or spacing and regenerate
    - Open the PDF for the user to review with `open <path>`
 
-7. Generate a cover letter following the DMSB Cover Letter Checklist:
+7. **Read writing style samples before drafting:**
+   - List all files in `data/input/cover-letters/`
+   - If any samples exist, call `parse_resume_pdf` on each one (or read directly if `.txt`/`.md`)
+   - Analyze across all samples: sentence length, level of formality, how achievements are framed, vocabulary choices, how enthusiasm is expressed, paragraph structure
+   - Summarize the style in 3–5 observations (e.g. "Uses short declarative sentences", "Leads with impact before context", "Avoids superlatives")
+   - Apply that voice to the generated cover letter — it should sound like the student wrote it
+   - If no samples exist, proceed with a professional co-op tone and note: "No style samples found in `data/input/cover-letters/` — drop past cover letters there so future drafts match your voice."
+
+8. Generate a cover letter following the DMSB Cover Letter Checklist:
 
    **Format**
    - 1 page, 3–4 paragraphs, size 11–12 font
@@ -96,13 +104,13 @@ Generate a tailored resume and cover letter for a specific job, then save them.
    - Do not be generic — show you know what the company does and why this role specifically
    - Tone: professional but not stiff; matches co-op context
 
-8. Present the cover letter. Allow edits. Iterate until confirmed.
+9. Present the cover letter. Allow edits. Iterate until confirmed.
 
-9. Call `save_document` with `type: "cover_letter"`, `format: "md"`.
+10. Call `save_document` with `type: "cover_letter"`, `format: "md"`.
 
-10. Call `save_application` with `status: "saved"`, `jobId`, `jobTitle`, `company`, `resumePath`, `coverLetterPath`.
+11. Call `save_application` with `status: "saved"`, `jobId`, `jobTitle`, `company`, `resumePath`, `coverLetterPath`.
 
-11. Tell the user where the files were saved and offer:
+12. Tell the user where the files were saved and offer:
     - "Run `/prep <job>` to prepare for an interview"
     - "Submit manually on NUworks at: [nuworksUrl]"
     (NUworks submission automation is Phase 1b — not yet available)
