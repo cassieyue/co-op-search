@@ -58,13 +58,18 @@ Generate a tailored resume and cover letter for a specific job, then save them.
    - Verify it is 1 page; if not, tighten font size or spacing and regenerate
    - Open the PDF for the user to review with `open <path>`
 
-7. **Read writing style samples before drafting:**
-   - List all files in `data/input/cover-letters/`
-   - If any samples exist, call `parse_resume_pdf` on each one (or read directly if `.txt`/`.md`)
-   - Analyze across all samples: sentence length, level of formality, how achievements are framed, vocabulary choices, how enthusiasm is expressed, paragraph structure
-   - Summarize the style in 3–5 observations (e.g. "Uses short declarative sentences", "Leads with impact before context", "Avoids superlatives")
-   - Apply that voice to the generated cover letter — it should sound like the student wrote it
-   - If no samples exist, proceed with a professional co-op tone and note: "No style samples found in `data/input/cover-letters/` — drop past cover letters there so future drafts match your voice."
+7. **Read writing style samples before drafting the resume or cover letter:**
+   - List all files in `data/input/cover-letters/` and `data/input/resumes/` in parallel
+   - Call `parse_resume_pdf` on every file found in both folders simultaneously
+   - Discard any that return empty `rawText`
+   - Analyze all samples together for voice and style patterns:
+     - **Bullet style**: how achievements are framed (result-first vs. action-first, use of numbers, level of specificity)
+     - **Sentence structure**: length, rhythm, use of dashes or semicolons, clause complexity
+     - **Vocabulary**: preferred verbs, whether jargon is embraced or avoided, tone (formal vs. direct)
+     - **Cover letter voice**: how enthusiasm is expressed, how transitions work between paragraphs, how the student refers to themselves
+   - Summarize the style in 3–5 concrete observations (e.g. "Leads bullets with action verb then quantified result", "Uses em-dashes for contrast clauses", "Direct and confident — no hedging language")
+   - Apply that voice consistently to both the resume bullets and the cover letter draft
+   - If no samples exist in either folder, proceed with a professional co-op tone and note: "No writing samples found in `data/input/resumes/` or `data/input/cover-letters/` — drop past resumes and cover letters there so future drafts match your voice."
 
 8. Generate a cover letter following the DMSB Cover Letter Checklist:
 
