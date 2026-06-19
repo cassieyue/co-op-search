@@ -58,7 +58,26 @@ Display the current profile and accept updates conversationally.
    **If Phase 0 parsed a resume:**
    - Show the extracted experience entries and ask: "Here's what I pulled from
      your resume — does this look complete? Are there any roles missing?"
-   - Allow the user to add, edit, or remove entries before the gap check.
+   - Allow the user to add, edit, or remove entries before the write-up step.
+
+   **Write-up enrichment** — after the entry list is confirmed, go through each experience one at a time. For each entry, check whether it already passes the sufficiency checklist (2+ specific tasks, tool named, scale/number, outcome, stakeholders). Skip entries that already pass all five. For each entry that doesn't:
+
+   > "Before we move on, I want to make sure your profile has enough detail for your [Title] role at [Company] so `/apply` has real material to draw from. Your resume has:
+   > — [list existing bullets]
+   >
+   > Tell me more about what you actually did here — anything that didn't make it onto the resume is fair game. A few sentences is enough:
+   > - What did you spend most of your time on day-to-day?
+   > - Any tools, systems, or software you used that aren't mentioned?
+   > - Any outcomes or results you remember — rough numbers are fine?
+   > - Who did you work with or for?"
+
+   After the user responds:
+   - Draft 1–4 additional bullets using their exact words — no embellishment, no added specifics they didn't state
+   - Show the proposed additions and ask them to confirm or correct
+   - Call `save_profile` to persist the enriched entry before moving to the next
+   - If the user says "skip" or "nothing to add", move on without saving
+
+   Complete all entries before proceeding to the gap check.
 
    **If Phase 0 was skipped (no resume):**
    - Walk through each role conversationally:
@@ -91,6 +110,23 @@ Display the current profile and accept updates conversationally.
    - If no saved links, ask:
      > "Do you have any GitHub repos or project websites? Paste URLs and I'll pull project details from each one."
    - Save the final URL list to `projectLinks` via `save_profile`, then run the GitHub/URL links flow (step 6).
+
+   **Write-up enrichment** — after the project list is confirmed, go through each project one at a time. Check whether it already passes the sufficiency checklist (goal stated, your specific contribution, methods/approach, tools named, outcome described). Skip projects that already pass all five. For each project that doesn't:
+
+   > "Tell me more about [Project Name] — a few sentences is enough:
+   > - What problem were you solving, or what were you trying to build?
+   > - What specifically did you own or build? (If a team project, what was your part?)
+   > - How did you approach it — any particular method or process?
+   > - What tools, languages, or software did you use?
+   > - What was the result — did it work? Any metrics, user feedback, or decisions it informed?"
+
+   After the user responds:
+   - Draft 1–4 additional bullets using their exact words — no embellishment, no added specifics they didn't state
+   - Show the proposed additions and ask them to confirm or correct
+   - Call `save_profile` to persist the enriched entry before moving to the next
+   - If the user says "skip" or "nothing to add", move on without saving
+
+   Complete all entries before proceeding to the gap check.
 
    **Gap check — review every project entry and flag:**
    - Any project missing a tech stack → "What tools or technologies did you use for [project]?"
