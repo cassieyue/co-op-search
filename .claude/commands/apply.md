@@ -18,21 +18,49 @@ Generate a tailored, reviewed resume and cover letter for a specific job.
    - Warn: "Your profile has no work experience — I'll build from coursework and projects, but add roles via `/profile` for stronger applications."
    - Use `coursework` and `projects` as the primary experience content.
 
-3b. **Content sufficiency check** — before writing anything:
-   - Extract the top 5–8 requirements from the job description (must-haves, not nice-to-haves)
-   - Map each requirement to the best matching profile entry: experience, project, or course
-   - Label each match: **Primary** (strong, direct match), **Supporting** (partial match), or **Gap** (no profile evidence)
-   - For each **Primary** match: does the profile entry have 2+ bullets with specific tools, metrics, or named outcomes?
-   - If a Primary match is thin (0–1 bullets, or bullets are too vague to tailor from): **stop and ask the user before generating**:
-     > "Your [role/project] is the strongest match for '[JD requirement]' but the profile doesn't give me enough to work with. Can you share 2–3 specific things you did — tools used, decisions made, results seen? I'll use your words directly."
-   - Wait for the user's response and incorporate it before proceeding. Do not proceed with fabricated content.
-   - For any **Gap**: note it in the step 10 review summary — do not invent coverage.
-   - Show the user a quick mapping table before proceeding:
+3b. **Content sufficiency check and profile enrichment** — before writing anything, run all three phases:
+
+   **Phase A — Map JD requirements to profile**
+   - Extract the top 5–8 must-have requirements from the job description (required skills, responsibilities, tools — not nice-to-haves)
+   - For each requirement, find the best matching profile entry (experience, project, or course)
+   - Label each match: **Primary** (strong direct match) · **Supporting** (partial match) · **Gap** (no profile evidence at all)
+   - Show the mapping table to the user:
      ```
-     JD requirement         → Profile match            Strength
+     JD requirement         → Profile match            Match
      ─────────────────────────────────────────────────────────
      [requirement]          → [experience/project]     Primary / Supporting / Gap
      ```
+
+   **Phase B — Sufficiency check for Primary and Supporting matches**
+   For each Primary or Supporting match, check the matched profile entry against this sufficiency checklist:
+   - **Experience:** specific tasks described (2+) · tool or software named · scale or number present · outcome or result stated · stakeholders mentioned
+   - **Project:** goal stated · your specific contribution · methods or approach · tools named · outcome described
+   - **Course:** key topics covered · notable assignment or project · tools used
+
+   An entry is **thin** if it is missing 2+ checklist items (experience/project) or 1+ items (course). For each thin entry, **stop and ask before generating** — one entry at a time, ask only about the missing items:
+
+   > "Your [role/project/course] is the best match for '[JD requirement]' but the profile doesn't have enough detail to write specific bullets. Quick questions:
+   > - [Tasks/goal/topics missing]: What were your main responsibilities / what problem were you solving / what subjects did the course cover?
+   > - [Tools missing]: What tools, software, or platforms did you use?
+   > - [Scale/outcome missing]: Any numbers — team size, volume, a percentage improvement, a named deliverable?
+   > - [Only ask about what's actually missing — skip items already present in the profile]"
+
+   After the user responds:
+   - Draft 1–3 bullet additions using their exact words — no embellishment, no added specifics they didn't state
+   - Show the proposed additions: "Here's how I'd capture that:" and ask them to confirm or correct
+   - **Call `save_profile`** to persist the update to the profile entry before proceeding
+   - Use the enriched profile content when generating the resume in step 7
+
+   **Phase C — Handle Gap items (no matching profile entry)**
+   For any requirement with no matching profile entry at all:
+   - Do not fabricate an experience, project, or skill to cover it
+   - Tell the user plainly: "The JD asks for [requirement] — your profile doesn't have a matching experience or project. I'll leave that uncovered rather than stretch something thin."
+   - **Record the gap in the profile** by calling `save_profile` to append to `developmentAreas`:
+     ```json
+     { "skill": "[JD requirement]", "source": "[Company] — [Job Title]", "date": "[today]" }
+     ```
+     This builds a running list of skills the user can develop through future coursework, projects, or roles.
+   - In the resume: omit rather than misrepresent. Do not reframe an unrelated experience as covering this gap.
 
 4. **Read style samples** — before writing anything, run in parallel:
    - List all files in `data/input/resumes/` and `data/input/cover-letters/`
@@ -75,11 +103,12 @@ Generate a tailored, reviewed resume and cover letter for a specific job.
 
 9. **Review both drafts** — apply the full `/review-docs` checklist before showing anything to the user:
    - AI tells: flag and fix banned words, perfect parallelism, consecutive same-verb bullets, generic outcomes
-   - Profile consistency: every claim in the resume must trace to a profile experience, project, skill, or course — no invented outcomes or inflated metrics
+   - Profile consistency: every claim in the resume must trace to a profile experience, project, skill, or course — no invented outcomes or inflated metrics; any content added via step 3b enrichment must have been saved to the profile before it appears in the resume
    - Voice consistency: both documents match the style observations from step 4
    - Business framing: no CS/engineering jargon; technical work described in business terms
    - DMSB checklist compliance (resume and cover letter)
    - Cross-document consistency: same top 2–3 experiences emphasized in both; no contradictions; cover letter reframes rather than repeats
+   - Gap coverage: no resume bullet attempts to cover a Phase C gap — if one slipped through, remove it
 
    For each issue found, apply the fix directly. Track changes.
 
@@ -95,8 +124,11 @@ Generate a tailored, reviewed resume and cover letter for a specific job.
     JD coverage:
     • [JD requirement] → [profile match] — bullet used: "[first few words…]"
     • [JD requirement] → [profile match] — bullet used: "[first few words…]"
-    • Gap: [JD requirement] — no profile evidence; add via /profile if applicable
+    • Gap recorded: [JD requirement] — saved to your profile development areas
     ```
+
+    If any gaps were recorded, add after the summary block:
+    > "I've added [N] gap(s) to your profile under Development Areas: [list]. These are skills or experiences the role asked for that your profile doesn't yet cover. You can build toward them through coursework, personal projects, or future roles — run `/profile` to view or edit them."
 
 11. Allow edits on either document conversationally. Re-run the review checklist silently after each round of edits. Iterate until the user confirms both.
 
