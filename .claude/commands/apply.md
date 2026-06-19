@@ -62,15 +62,21 @@ Generate a tailored, reviewed resume and cover letter for a specific job.
      This builds a running list of skills the user can develop through future coursework, projects, or roles.
    - In the resume: omit rather than misrepresent. Do not reframe an unrelated experience as covering this gap.
 
-4. **Read style samples** — before writing anything, run in parallel:
+4. **Read style samples** — check for a cached analysis first:
+
+   **Cache hit** — if `data/style-cache.json` exists: read the stored observations and proceed directly to step 5. No parsing needed.
+
+   **Cache miss** — if `data/style-cache.json` is absent, run the full analysis and write the cache before proceeding:
    - List all files in `data/input/resumes/` and `data/input/cover-letters/`
-   - Call `parse_resume_pdf` on every file found simultaneously; discard empty results
-   - Analyze all samples together for:
+   - From the resumes folder, select only the 3 most recently modified files; take all cover letter files
+   - Call `parse_resume_pdf` on the selected files in parallel; discard empty results
+   - Analyze all parsed samples together for:
      - **Bullet style**: result-first vs. action-first, use of numbers, specificity level
      - **Sentence structure**: length, rhythm, use of dashes or semicolons
      - **Vocabulary**: preferred verbs, jargon tolerance, formality level
      - **Cover letter voice**: how enthusiasm is expressed, paragraph transitions, self-reference style
-   - Summarize in 3–5 concrete style observations to carry through both documents
+   - Summarize in 3–5 concrete style observations
+   - Write `data/style-cache.json` with the observations and the list of files analyzed (paths + mtimes), so future runs can skip this step
    - If no samples found: proceed with professional co-op tone and note it
 
 5. **Research the company** — for cover letter authenticity:

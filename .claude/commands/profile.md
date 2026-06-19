@@ -36,6 +36,20 @@ Display the current profile and accept updates conversationally.
    - If no resume: say "No problem — we'll build your profile from scratch."
      Proceed to Phase 1 for manual experience entry.
 
+   **Style cache** — after resume synthesis (or immediately if no resume), run in parallel:
+   - List all files in `data/input/resumes/` and `data/input/cover-letters/`
+   - Select the 3 most recently modified resumes + all cover letter files
+   - Call `parse_resume_pdf` on the selected files in parallel; discard empty results
+   - Analyze all parsed samples together for:
+     - **Bullet style**: result-first vs. action-first, use of numbers, specificity level
+     - **Sentence structure**: length, rhythm, use of dashes or semicolons
+     - **Vocabulary**: preferred verbs, jargon tolerance, formality level
+     - **Cover letter voice**: how enthusiasm is expressed, paragraph transitions, self-reference style
+   - Summarize in 3–5 concrete style observations
+   - Write `data/style-cache.json` with the observations and the list of files analyzed (paths + mtimes)
+   - Tell the user: "Style analysis saved — `/apply` will use this automatically so it doesn't re-scan your files every time."
+   - If no sample files found: skip and note it; `/apply` will fall back to professional co-op tone.
+
    Either way, proceed to Phase 1 after this step.
 
    ---
