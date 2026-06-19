@@ -38,8 +38,7 @@ Display the current profile and accept updates conversationally.
 
    **Style cache** — after resume synthesis (or immediately if no resume), run in parallel:
    - List all files in `data/input/resumes/` and `data/input/cover-letters/`
-   - Select the 3 most recently modified resumes + all cover letter files
-   - Call `parse_resume_pdf` on the selected files in parallel; discard empty results
+   - Call `parse_resume_pdf` on every file found in parallel; discard empty results
    - Analyze all parsed samples together for:
      - **Bullet style**: result-first vs. action-first, use of numbers, specificity level
      - **Sentence structure**: length, rhythm, use of dashes or semicolons

@@ -68,8 +68,7 @@ Generate a tailored, reviewed resume and cover letter for a specific job.
 
    **Cache miss** — if `data/style-cache.json` is absent, run the full analysis and write the cache before proceeding:
    - List all files in `data/input/resumes/` and `data/input/cover-letters/`
-   - From the resumes folder, select only the 3 most recently modified files; take all cover letter files
-   - Call `parse_resume_pdf` on the selected files in parallel; discard empty results
+   - Call `parse_resume_pdf` on every file found in parallel; discard empty results
    - Analyze all parsed samples together for:
      - **Bullet style**: result-first vs. action-first, use of numbers, specificity level
      - **Sentence structure**: length, rhythm, use of dashes or semicolons
