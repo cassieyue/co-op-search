@@ -18,6 +18,22 @@ Generate a tailored, reviewed resume and cover letter for a specific job.
    - Warn: "Your profile has no work experience — I'll build from coursework and projects, but add roles via `/profile` for stronger applications."
    - Use `coursework` and `projects` as the primary experience content.
 
+3b. **Content sufficiency check** — before writing anything:
+   - Extract the top 5–8 requirements from the job description (must-haves, not nice-to-haves)
+   - Map each requirement to the best matching profile entry: experience, project, or course
+   - Label each match: **Primary** (strong, direct match), **Supporting** (partial match), or **Gap** (no profile evidence)
+   - For each **Primary** match: does the profile entry have 2+ bullets with specific tools, metrics, or named outcomes?
+   - If a Primary match is thin (0–1 bullets, or bullets are too vague to tailor from): **stop and ask the user before generating**:
+     > "Your [role/project] is the strongest match for '[JD requirement]' but the profile doesn't give me enough to work with. Can you share 2–3 specific things you did — tools used, decisions made, results seen? I'll use your words directly."
+   - Wait for the user's response and incorporate it before proceeding. Do not proceed with fabricated content.
+   - For any **Gap**: note it in the step 10 review summary — do not invent coverage.
+   - Show the user a quick mapping table before proceeding:
+     ```
+     JD requirement         → Profile match            Strength
+     ─────────────────────────────────────────────────────────
+     [requirement]          → [experience/project]     Primary / Supporting / Gap
+     ```
+
 4. **Read style samples** — before writing anything, run in parallel:
    - List all files in `data/input/resumes/` and `data/input/cover-letters/`
    - Call `parse_resume_pdf` on every file found simultaneously; discard empty results
@@ -43,6 +59,10 @@ Generate a tailored, reviewed resume and cover letter for a specific job.
 7. **Generate the resume draft** — do not present to the user yet:
    - Highlight experiences and skills that match the job description requirements
    - Reorder bullets so the most relevant appear first
+   - **JD keyword mapping:** For each bullet, reframe using JD vocabulary where it accurately describes the work
+     - Allowed: swap a verb or add a JD term when it genuinely fits the work described
+     - Not allowed: add tools, metrics, responsibilities, or outcomes not stated in the profile
+   - **Anti-fabrication guardrail:** Every metric, tool, responsibility, and outcome must trace back to a profile entry verbatim. When the profile is vague, write a vaguer-but-true bullet rather than a specific-but-invented one. No exceptions.
    - Apply style voice from step 4 and tone register from step 6
    - Apply DMSB Resume Checklist and AI detection rules (see below)
 
@@ -71,6 +91,11 @@ Generate a tailored, reviewed resume and cover letter for a specific job.
     • Business framing: [N adjustments]
     • Cross-document: [N adjustments]
     • DMSB: ✓ / [what was fixed]
+
+    JD coverage:
+    • [JD requirement] → [profile match] — bullet used: "[first few words…]"
+    • [JD requirement] → [profile match] — bullet used: "[first few words…]"
+    • Gap: [JD requirement] — no profile evidence; add via /profile if applicable
     ```
 
 11. Allow edits on either document conversationally. Re-run the review checklist silently after each round of edits. Iterate until the user confirms both.
