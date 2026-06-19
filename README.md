@@ -34,7 +34,7 @@ A Claude Code plugin for Northeastern students to find, rank, and apply to co-op
    ```bash
    claude .
    ```
-   Claude Code will automatically load the MCP server and slash commands.
+   Claude Code reads `.mcp.json` at the project root and automatically starts the MCP server. The slash commands are loaded from `commands/`.
 
 ## Commands
 
@@ -42,8 +42,10 @@ A Claude Code plugin for Northeastern students to find, rank, and apply to co-op
 |---------|-------------|
 | `/scan` | Fetch and rank the latest NUworks co-op listings |
 | `/jobs` | Show the cached ranked job list |
-| `/profile` | View and edit your student profile |
+| `/profile` | Set up or update your student profile |
+| `/profile-review` | Audit profile content quality and fill gaps |
 | `/apply <job>` | Resume + cover letter workflow for a job |
+| `/review-docs` | Review a resume or cover letter against the DMSB checklist |
 | `/prep <job>` | Interview prep suite |
 | `/nuworks-login` | Log in to NUworks manually |
 
@@ -55,4 +57,4 @@ A Claude Code plugin for Northeastern students to find, rank, and apply to co-op
 
 ## Data storage
 
-Your profile, credentials, and application data are stored locally in `mcp-server/data/`. This directory is gitignored — your information never leaves your machine.
+Your profile, credentials, and application data are stored locally in `data/`. This directory is gitignored — your information never leaves your machine.

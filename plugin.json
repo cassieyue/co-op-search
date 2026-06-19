@@ -1,0 +1,55 @@
+{
+  "name": "co-op-search",
+  "version": "0.1.0",
+  "description": "AI-powered NUworks co-op job search for Northeastern students — scans postings, scores matches, tailors resumes, and generates cover letters.",
+  "author": "cassieyue",
+  "commands": [
+    {
+      "name": "scan",
+      "description": "Fetch the latest NUworks co-op listings and score matches against your profile",
+      "file": "commands/scan.md"
+    },
+    {
+      "name": "jobs",
+      "description": "Browse and filter cached job listings",
+      "file": "commands/jobs.md"
+    },
+    {
+      "name": "apply",
+      "description": "Generate a tailored resume and cover letter for a specific job",
+      "file": "commands/apply.md"
+    },
+    {
+      "name": "profile",
+      "description": "Set up or update your student profile (experiences, projects, skills)",
+      "file": "commands/profile.md"
+    },
+    {
+      "name": "profile-review",
+      "description": "Audit profile content quality and fill gaps before applying",
+      "file": "commands/profile-review.md"
+    },
+    {
+      "name": "review-docs",
+      "description": "Review a resume or cover letter against the DMSB checklist",
+      "file": "commands/review-docs.md"
+    },
+    {
+      "name": "prep",
+      "description": "Interview prep — question generation, STAR coaching, and company research",
+      "file": "commands/prep.md"
+    },
+    {
+      "name": "nuworks-login",
+      "description": "Authenticate with NUworks to enable job fetching and submission",
+      "file": "commands/nuworks-login.md"
+    }
+  ],
+  "mcpServers": {
+    "co-op-search": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["./mcp-server/dist/index.js"]
+    }
+  }
+}
