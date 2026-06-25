@@ -139,22 +139,38 @@ Generate a tailored, reviewed resume and cover letter for a specific job.
 
 12. Call `save_document` with `type: "resume"`, `format: "md"`, `jobId`, and confirmed resume content.
 
-    Then generate a PDF using headless Chrome. The resume **must be exactly 1 page** — enforce this automatically:
+    Then generate a PDF using headless Chrome. The resume **must be exactly 1 page with equal top and bottom margins** — enforce this automatically.
 
-    **HTML defaults:** font-size 9.5pt, padding 0.42in 0.5in 0.38in 0.5in, bullet line-height 1.28, section margin-top 5px, entry margin-bottom 3px.
+    **Standard HTML template** — use these exact CSS values as the starting point for every resume:
+    ```css
+    body       { font-family: "Garamond","Georgia",serif; font-size: 10pt; padding: 0.44in 0.55in 0.44in 0.55in; }
+    .name      { font-size: 19pt; font-weight: bold; text-align: center; margin-bottom: 2px; }
+    .contact   { text-align: center; font-size: 9.5pt; margin-bottom: 7px; }
+    .section-heading { font-size: 10pt; font-weight: bold; text-transform: uppercase;
+                       border-bottom: 1px solid #111; margin-top: 5px; margin-bottom: 4px; padding-bottom: 1px; }
+    .entry     { margin-bottom: 3px; }
+    .entry-title { font-weight: bold; font-size: 10pt; }
+    .entry-right { font-size: 9pt; text-align: right; white-space: nowrap; }
+    ul         { padding-left: 14px; margin-top: 2px; }
+    ul li      { margin-bottom: 2px; line-height: 1.24; font-size: 9.5pt; }
+    .skills-row { margin-bottom: 2px; font-size: 9.5pt; line-height: 1.24; }
+    .interests { margin-top: 4px; font-size: 9.5pt; }
+    @page      { size: letter; margin: 0; }
+    ```
+    Top and bottom padding must always be equal (e.g. `0.44in X 0.44in X`).
 
     **1-page enforcement loop** — after each PDF generation, check page count:
     ```
     python3 -c "import subprocess; r = subprocess.run(['mdls', '-name', 'kMDItemNumberOfPages', '<path>'], capture_output=True, text=True); print(r.stdout.strip())"
     ```
-    If page count > 1, apply fixes in this order until it fits:
-    1. Reduce padding to 0.38in 0.5in 0.33in 0.5in
-    2. Reduce font-size to 9pt and bullet font-size to 8.5pt
-    3. Reduce line-height to 1.22
+    If page count > 1, apply fixes in this order until it fits (keep top = bottom at each step):
+    1. Reduce line-height to 1.20 and entry margin-bottom to 2px
+    2. Reduce padding to 0.38in 0.55in 0.38in 0.55in
+    3. Reduce font-size to 9.5pt body / 9pt bullets
     4. Merge the two bullets of the least-critical project into one
     5. Remove the weakest bullet from the least-critical project entirely
 
-    Regenerate and recheck after each fix. Stop as soon as page count = 1. Never go below 8.5pt font or 0.3in margins.
+    Regenerate and recheck after each fix. Stop as soon as page count = 1. Never go below 8.5pt font, 0.3in margins, or unequal top/bottom padding.
 
     - Open the PDF for the user to review: `open <path>`
 
