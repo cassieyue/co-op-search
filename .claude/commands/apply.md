@@ -139,10 +139,23 @@ Generate a tailored, reviewed resume and cover letter for a specific job.
 
 12. Call `save_document` with `type: "resume"`, `format: "md"`, `jobId`, and confirmed resume content.
 
-    Then generate a PDF using headless Chrome:
-    - Write a styled, ATS-safe HTML version to `data/documents/<jobId>-resume.html`
-    - Run: `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --no-sandbox --print-to-pdf="data/documents/<jobId>-resume.pdf" --no-pdf-header-footer --run-all-compositor-stages-before-draw --virtual-time-budget=5000 "file://<absolute-html-path>"`
-    - Verify 1 page; if not, tighten font size or spacing and regenerate
+    Then generate a PDF using headless Chrome. The resume **must be exactly 1 page** — enforce this automatically:
+
+    **HTML defaults:** font-size 9.5pt, padding 0.42in 0.5in 0.38in 0.5in, bullet line-height 1.28, section margin-top 5px, entry margin-bottom 3px.
+
+    **1-page enforcement loop** — after each PDF generation, check page count:
+    ```
+    python3 -c "import subprocess; r = subprocess.run(['mdls', '-name', 'kMDItemNumberOfPages', '<path>'], capture_output=True, text=True); print(r.stdout.strip())"
+    ```
+    If page count > 1, apply fixes in this order until it fits:
+    1. Reduce padding to 0.38in 0.5in 0.33in 0.5in
+    2. Reduce font-size to 9pt and bullet font-size to 8.5pt
+    3. Reduce line-height to 1.22
+    4. Merge the two bullets of the least-critical project into one
+    5. Remove the weakest bullet from the least-critical project entirely
+
+    Regenerate and recheck after each fix. Stop as soon as page count = 1. Never go below 8.5pt font or 0.3in margins.
+
     - Open the PDF for the user to review: `open <path>`
 
 13. Call `save_document` with `type: "cover_letter"`, `format: "md"`, `jobId`, and confirmed cover letter content.
