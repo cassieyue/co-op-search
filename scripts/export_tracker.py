@@ -140,5 +140,5 @@ def export(output_path):
     print(f"Exported {len(applications)} application(s) → {output_path}")
 
 if __name__ == "__main__":
-    output = sys.argv[1] if len(sys.argv) > 1 else f"data/applications-{datetime.now().strftime('%Y-%m-%d')}.xlsx"
+    output = sys.argv[1] if len(sys.argv) > 1 else "data/applications-tracker.xlsx"
     export(output)

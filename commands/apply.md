@@ -140,10 +140,11 @@ Generate a tailored, reviewed resume and cover letter for a specific job.
 12. Call `save_document` with `type: "resume"`, `format: "md"`, `jobId`, and confirmed resume content.
 
     Then generate a PDF using headless Chrome:
-    - Write a styled, ATS-safe HTML version to `data/documents/<jobId>-resume.html`
-    - Run: `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --no-sandbox --print-to-pdf="data/documents/<jobId>-resume.pdf" --no-pdf-header-footer --run-all-compositor-stages-before-draw --virtual-time-budget=5000 "file://<absolute-html-path>"`
+    - Write a styled, ATS-safe HTML version to `data/documents/<profile.name>_<jobId>-resume.html` (e.g. `Cassia Yue_capitalone-product-dev-2027-resume.html`)
+    - Run: `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --no-sandbox --print-to-pdf="data/documents/<profile.name>_<jobId>-resume.pdf" --no-pdf-header-footer --run-all-compositor-stages-before-draw --virtual-time-budget=5000 "file://<absolute-html-path>"`
     - Verify 1 page; if not, tighten font size or spacing and regenerate
     - Open the PDF for the user to review: `open <path>`
+    - Apply the same `<profile.name>_` prefix to the cover letter HTML/PDF in step 13.
 
 13. Call `save_document` with `type: "cover_letter"`, `format: "md"`, `jobId`, and confirmed cover letter content.
 
@@ -227,7 +228,10 @@ Apply to both resume and cover letter:
 - Banned words: "leverage", "utilize", "delve", "foster", "crucial", "vital", "robust", "innovative", "cutting-edge", "multifaceted", "seamlessly", "streamline", "furthermore", "in conclusion", "it is worth noting", "demonstrated ability to"
 - Do not make every bullet the same length or grammatical structure — vary rhythm
 - Do not start consecutive bullets with the same verb
+- Do not end every bullet with a trailing "-ing" outcome clause (e.g. "Built X, reducing Y" / "Prepared X, standardizing Y" repeated across most bullets). This comma + gerund-clause shape is a well-known AI-detector trigger (low "burstiness"). Vary bullet endings: some flat statements, some "that" relative clauses, some infinitive ("to do X"), some colon + parallel list, some coordinated finite verbs ("...and sparked...")
+- Limit em dashes to structural separators (e.g. a title/role divider like "Executive Committee — Treasurer") — do not use them for parenthetical asides or lists inside a bullet; AI detectors flag heavy em-dash use in prose
 - Replace generic outcomes ("improved efficiency", "contributed to team success") with specific named results
 - Use proper nouns, tool names, and real contexts — vagueness reads as AI-generated
 - In cover letters: mix sentence lengths; shorter sentences read as human
 - Do not over-explain — trust the reader to connect the dots
+- Note: these rules reduce AI-detector-triggering patterns and human-perceived "AI tells," but no editing approach can guarantee a specific score on any AI detector (e.g. Grammarly, GPTZero) — these tools are known to be unreliable on short, structured, non-prose text like resume bullets. Set this expectation with the user rather than promising a pass.

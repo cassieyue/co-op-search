@@ -117,6 +117,12 @@ Generate a tailored, reviewed resume and cover letter for a specific job.
 
    For each issue found, apply the fix directly. Track changes.
 
+   **AI pattern check** — write the drafted resume to a scratch `.md` file and run:
+   ```
+   python3 scripts/ai_pattern_check.py <scratch-file-path>
+   ```
+   This checks burstiness (bullet-length variance), em-dash density, repeated opening verbs, comma+"-ing" outcome-clause overuse, and banned words — the same signals real AI detectors use, computed locally with no external API. Fix every ⚠ flag directly in the draft, then re-run until the report is clean (or gerund-ending is under 30%, since occasional use is fine — only overuse is the tell). This is heuristic, not a real detector score — do not tell the user it guarantees passing any specific tool.
+
 10. **Present both documents together** — resume first, then cover letter on the same turn.
     Show a brief review summary above them:
     ```
@@ -140,6 +146,8 @@ Generate a tailored, reviewed resume and cover letter for a specific job.
 12. Call `save_document` with `type: "resume"`, `format: "md"`, `jobId`, and confirmed resume content.
 
     Then generate a PDF using headless Chrome. The resume **must be exactly 1 page with equal top and bottom margins** — enforce this automatically.
+
+    **File naming:** name the HTML/PDF `data/documents/<profile.name>_<jobId>-resume.html` / `.pdf` — e.g. `Cassia Yue_capitalone-product-dev-2027-resume.pdf`. Apply the same `<profile.name>_` prefix to the cover letter HTML/PDF in step 13.
 
     **Standard HTML template** — use these exact CSS values as the starting point for every resume:
     ```css
@@ -256,7 +264,10 @@ Apply to both resume and cover letter:
 - Banned words: "leverage", "utilize", "delve", "foster", "crucial", "vital", "robust", "innovative", "cutting-edge", "multifaceted", "seamlessly", "streamline", "furthermore", "in conclusion", "it is worth noting", "demonstrated ability to"
 - Do not make every bullet the same length or grammatical structure — vary rhythm
 - Do not start consecutive bullets with the same verb
+- Do not end every bullet with a trailing "-ing" outcome clause (e.g. "Built X, reducing Y" / "Prepared X, standardizing Y" repeated across most bullets). This comma + gerund-clause shape is a well-known AI-detector trigger (low "burstiness"). Vary bullet endings: some flat statements, some "that" relative clauses, some infinitive ("to do X"), some colon + parallel list, some coordinated finite verbs ("...and sparked...")
+- Limit em dashes to structural separators (e.g. a title/role divider like "Executive Committee — Treasurer") — do not use them for parenthetical asides or lists inside a bullet; AI detectors flag heavy em-dash use in prose
 - Replace generic outcomes ("improved efficiency", "contributed to team success") with specific named results
 - Use proper nouns, tool names, and real contexts — vagueness reads as AI-generated
 - In cover letters: mix sentence lengths; shorter sentences read as human
 - Do not over-explain — trust the reader to connect the dots
+- Note: these rules reduce AI-detector-triggering patterns and human-perceived "AI tells," but no editing approach can guarantee a specific score on any AI detector (e.g. Grammarly, GPTZero) — these tools are known to be unreliable on short, structured, non-prose text like resume bullets. Set this expectation with the user rather than promising a pass.

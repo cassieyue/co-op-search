@@ -37,9 +37,9 @@ Display all tracked applications and optionally export to Excel.
 
 6. **If user says "export"** (or any variant like "export to excel", "download", "spreadsheet"):
    - Run: `python3 scripts/export_tracker.py`
-   - Tell the user: "Exported to `data/applications-YYYY-MM-DD.xlsx` — open it in Excel or Numbers."
+   - Tell the user: "Exported to `data/applications-tracker.xlsx` — open it in Excel or Numbers."
    - Offer to open it: "Want me to open the file?"
-   - If yes: run `open data/applications-YYYY-MM-DD.xlsx`
+   - If yes: run `open data/applications-tracker.xlsx`
 
 7. **If user says "update [company]"**:
    - Show the current entry for that company.
